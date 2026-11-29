@@ -751,7 +751,7 @@ export default function UploadScreen() {
               {categoryOpen && (
                 <View style={[styles.dropdownList, { backgroundColor: colors.input, borderColor: colors.border }]}>
                   <ScrollView style={styles.dropdownScroll} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-                    {UPLOAD_CATEGORIES.map((cat) => {
+                    {[...UPLOAD_CATEGORIES].sort((x, y) => x.localeCompare(y)).map((cat) => {
                       const isActive = category === cat;
                       return (
                         <Pressable
