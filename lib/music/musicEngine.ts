@@ -29,6 +29,7 @@ const CATEGORY_MAP: Record<string, string> = {
   'cafes': 'cafes',
   'shopping': 'shopping',
   'architecture & landmarks': 'architecture',
+  'architecture, buildings and landmarks': 'architecture',
   'museums & galleries': 'museums',
   'parks & gardens': 'parks',
   'beaches & coastlines': 'beaches',
