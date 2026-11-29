@@ -253,56 +253,6 @@ export default function UploadScreen() {
     }
   }
 
-  async function pollStatus(videoId: number, attempt = 0) {
-    const MAX_ATTEMPTS = 40; // ~2 minutes at 3 s intervals
-    if (attempt >= MAX_ATTEMPTS) {
-      setPhase('error');
-      setStatusMsg('Timed out waiting for video to process. Check back later.');
-      return;
-    }
-    try {
-      const res = await mobileApi.checkStatus(videoId);
-      if (res.status === 'ready') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        queryClient.invalidateQueries({ queryKey: ['feed'] });
-        queryClient.invalidateQueries({ queryKey: ['explore'] });
-        queryClient.invalidateQueries({ queryKey: ['my-videos'] });
-        setPhase('done');
-        setPickedUri(null);
-        setPickedName('');
-        setPickedSize(0);
-        setTitle('');
-        setLocation('');
-        setCategory(null);
-        setConfirmedGuidelines(false);
-        router.push({
-          pathname: '/video/[id]' as any,
-          params: { id: videoId },
-        });
-      } else if (res.status === 'error') {
-        const MAX_ERROR_LEN = 120;
-        const rawError = res.errorMessage?.trim();
-        const errorDetail = rawError
-          ? rawError.length > MAX_ERROR_LEN
-            ? rawError.slice(0, MAX_ERROR_LEN) + '…'
-            : rawError
-          : null;
-        setPhase('error');
-        setStatusMsg(
-          errorDetail
-            ? `Processing failed: ${errorDetail}`
-            : 'Video processing failed. Please try again.',
-        );
-      } else {
-        // still pending/inprogress — keep polling
-        pollTimerRef.current = setTimeout(() => pollStatus(videoId, attempt + 1), 3000);
-      }
-    } catch {
-      // transient network error — retry
-      pollTimerRef.current = setTimeout(() => pollStatus(videoId, attempt + 1), 3000);
-    }
-  }
-
   /**
    * Upload using the Google Cloud Storage V4 signed URL returned by the backend.
    * This is a normal signed PUT upload, not a TUS HEAD/PATCH session.
@@ -412,7 +362,7 @@ export default function UploadScreen() {
       }
 
       // The bytes are now in GCS. Tell the backend the upload is complete,
-      // then poll until processing/moderation reaches a terminal state.
+      // processing finishes before /complete returns; moderation happens separately.
       setPhase('processing');
       setStatusMsg('Finalising video…');
 

@@ -113,11 +113,6 @@ export const mobileApi = {
     method: 'POST',
   }),
 
-  /** Poll Cloudflare processing status for a video. */
-  checkStatus: (videoId: number) =>
-    request<{ status: string; publicUrl?: string; thumbnailUrl?: string; errorMessage?: string }>(
-      `/videos/${videoId}/status`,
-    ),
 };
 
 // ─── User / capabilities / profile ────────────────────────────────────────────
