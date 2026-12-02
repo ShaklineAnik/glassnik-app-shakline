@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -34,11 +35,11 @@ export default function RegisterScreen() {
 
   async function handleRegister() {
     if (!email.trim() || !password) {
-      Alert.alert('Missing fields', 'Email and password are required.');
+      appAlert('Missing fields', 'Email and password are required.');
       return;
     }
     if (password.length < 6) {
-      Alert.alert('Password too short', 'Password must be at least 6 characters.');
+      appAlert('Password too short', 'Password must be at least 6 characters.');
       return;
     }
     setLoading(true);
@@ -50,7 +51,7 @@ export default function RegisterScreen() {
         username.trim() || undefined,
       );
     } catch (err: any) {
-      Alert.alert('Registration failed', err?.message ?? 'Please try again.');
+      appAlert('Registration failed', err?.message ?? 'Please try again.');
     } finally {
       setLoading(false);
     }

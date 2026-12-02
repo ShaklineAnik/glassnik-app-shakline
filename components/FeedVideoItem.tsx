@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -116,7 +117,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
 
   function handleLike() {
     if (!user) {
-      Alert.alert(
+      appAlert(
         'Sign in required',
         'You need to be signed in to like videos.',
         [
@@ -173,7 +174,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
     const isRealVideo = video.creatorId != null && !video.id.startsWith('sv-');
     if (!isRealVideo) {
       setReportOpen(false);
-      Alert.alert('Sample video', 'This is a sample video, so there is nothing to report.');
+      appAlert('Sample video', 'This is a sample video, so there is nothing to report.');
       return;
     }
     setReportSending(true);
@@ -181,9 +182,9 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
       await videoApi.reportVideo(video.id, reason);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setReportOpen(false);
-      Alert.alert('Thanks', 'Your report has been sent to our team.');
+      appAlert('Thanks', 'Your report has been sent to our team.');
     } catch (err: any) {
-      Alert.alert('Could not send report', err?.message ?? 'Please try again.');
+      appAlert('Could not send report', err?.message ?? 'Please try again.');
     } finally {
       setReportSending(false);
     }
@@ -192,7 +193,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
   function handleBlock() {
     if (!user) {
       setReportOpen(false);
-      Alert.alert(
+      appAlert(
         'Sign in required',
         'You need to be signed in to block a user.',
         [
@@ -205,7 +206,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
     if (!canBlock || video.creatorId == null || blockSending) return;
     const creatorId = video.creatorId;
     setReportOpen(false);
-    Alert.alert(
+    appAlert(
       `Block @${video.creator.username}?`,
       'You will no longer see their videos.',
       [
@@ -218,9 +219,9 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
             try {
               await userApi.blockUser(creatorId);
               queryClient.invalidateQueries({ queryKey: ['feed'] }).catch(() => {});
-              Alert.alert('User blocked', 'You will no longer see their videos.');
+              appAlert('User blocked', 'You will no longer see their videos.');
             } catch (err: any) {
-              Alert.alert('Could not block user', err?.message ?? 'Please try again.');
+              appAlert('Could not block user', err?.message ?? 'Please try again.');
             } finally {
               setBlockSending(false);
             }
@@ -232,7 +233,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
 
   async function handleFollow() {
     if (!user) {
-      Alert.alert(
+      appAlert(
         'Sign in required',
         'You need to be signed in to follow videographers.',
         [

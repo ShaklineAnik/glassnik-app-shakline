@@ -3,6 +3,10 @@ import { Alert, AlertButton, Platform } from 'react-native';
 // Drop-in for Alert.alert. In the web build Alert.alert shows nothing, so a
 // confirmation never appears and its buttons never run. On web this uses the
 // browser's own dialogs instead; native is unchanged.
+//  - no buttons or one button: window.alert, then that button's action
+//  - one action plus a cancel: window.confirm
+//  - several actions (an options menu): window.prompt with a numbered list
+// Without a 'cancel' style, two buttons follow the native order: first = cancel.
 export function appAlert(title: string, message?: string, buttons?: AlertButton[]): void {
   if (Platform.OS !== 'web') {
     Alert.alert(title, message, buttons);
@@ -14,8 +18,17 @@ export function appAlert(title: string, message?: string, buttons?: AlertButton[
     buttons?.[0]?.onPress?.();
     return;
   }
-  const cancel = buttons.find((b) => b.style === 'cancel');
-  const action = buttons.find((b) => b.style !== 'cancel') ?? buttons[buttons.length - 1];
-  if (window.confirm(text)) action.onPress?.();
+  const cancel =
+    buttons.find((b) => b.style === 'cancel') ?? (buttons.length === 2 ? buttons[0] : undefined);
+  const actions = buttons.filter((b) => b !== cancel);
+  if (actions.length === 1) {
+    if (window.confirm(text)) actions[0].onPress?.();
+    else cancel?.onPress?.();
+    return;
+  }
+  const menu = actions.map((b, i) => `${i + 1}. ${b.text ?? ''}`).join('\n');
+  const answer = window.prompt(`${text}\n\n${menu}\n\nType a number:`);
+  const picked = answer ? actions[Number.parseInt(answer, 10) - 1] : undefined;
+  if (picked) picked.onPress?.();
   else cancel?.onPress?.();
 }

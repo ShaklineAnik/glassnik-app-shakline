@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React from 'react';
 import {
   Alert,
@@ -23,7 +24,7 @@ function GuardedTabButton({ onPress, ...rest }: any) {
 
   const handlePress = () => {
     if (isGuardActive) {
-      Alert.alert(
+      appAlert(
         'Upload in progress',
         'Leaving will pause your upload. Resume next time you visit this screen.',
         [

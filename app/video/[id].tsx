@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -104,7 +105,7 @@ export default function VideoScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const url = video?.publicUrl;
     if (!url) {
-      Alert.alert('Not available', 'No Experience URL to share.');
+      appAlert('Not available', 'No Experience URL to share.');
       return;
     }
     try {

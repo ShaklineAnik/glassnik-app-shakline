@@ -62,7 +62,7 @@ export default function SettingsScreen() {
   }
 
   function handleChangePassword() {
-    Alert.alert(
+    appAlert(
       'Not yet available',
       'Password changes aren\'t supported yet. Contact the team if you need to reset your password.',
     );
@@ -70,7 +70,7 @@ export default function SettingsScreen() {
 
   function handleDeleteAccount() {
     if (deleting) return;
-    Alert.alert(
+    appAlert(
       'Delete account',
       'This will permanently delete your account, including your Experiences, likes and comments. This cannot be undone.',
       [
@@ -84,7 +84,7 @@ export default function SettingsScreen() {
               await userApi.deleteMyAccount();
             } catch (err: any) {
               setDeleting(false);
-              Alert.alert(
+              appAlert(
                 'Could not delete account',
                 err?.message ?? 'Please try again, or contact the team.',
               );
@@ -94,7 +94,7 @@ export default function SettingsScreen() {
               await logout();
             } catch {}
             setDeleting(false);
-            Alert.alert('Account deleted', 'Your account and data have been deleted.');
+            appAlert('Account deleted', 'Your account and data have been deleted.');
             router.replace('/' as any);
           },
         },

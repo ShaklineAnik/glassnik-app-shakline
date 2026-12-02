@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useMemo } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -41,7 +42,7 @@ export function NearbySection({ videos, isMobile, contentWidth, onDestinationPre
   function handleUseMyLocation() {
     // Placeholder — real geolocation permission + distance-based sorting is
     // a backend/native-permissions task not yet built.
-    Alert.alert('Coming soon', 'Location-based sorting isn\'t available yet.');
+    appAlert('Coming soon', 'Location-based sorting isn\'t available yet.');
   }
 
   return (

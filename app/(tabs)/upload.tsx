@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -176,7 +177,7 @@ export default function UploadScreen() {
       const parentNav = navigation.getParent();
       parentNav?.navigate('upload' as never);
 
-      Alert.alert(
+      appAlert(
         'Upload in progress',
         'Leaving will pause your upload. Resume next time you visit this screen.',
         [
@@ -200,7 +201,7 @@ export default function UploadScreen() {
   async function pickVideo() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Permission required', 'Please allow access to your photo library.');
+      appAlert('Permission required', 'Please allow access to your photo library.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -433,23 +434,23 @@ export default function UploadScreen() {
 
   async function handleUpload() {
     if (!pickedUri) {
-      Alert.alert('No video selected', 'Please pick a video first.');
+      appAlert('No video selected', 'Please pick a video first.');
       return;
     }
     if (!title.trim()) {
-      Alert.alert('Details required', 'Please add Place / Tour / Transport / Walk details before uploading.');
+      appAlert('Details required', 'Please add Place / Tour / Transport / Walk details before uploading.');
       return;
     }
     if (!location.trim()) {
-      Alert.alert('Location required', 'Please add a location before uploading.');
+      appAlert('Location required', 'Please add a location before uploading.');
       return;
     }
     if (!category) {
-      Alert.alert('Category required', 'Please select a category before uploading.');
+      appAlert('Category required', 'Please select a category before uploading.');
       return;
     }
     if (!confirmedGuidelines) {
-      Alert.alert('Confirmation required', 'Please confirm this video was recorded using smart glasses and complies with the Glassnik upload guidelines.');
+      appAlert('Confirmation required', 'Please confirm this video was recorded using smart glasses and complies with the Glassnik upload guidelines.');
       return;
     }
 
@@ -459,7 +460,7 @@ export default function UploadScreen() {
       fileSize = info.exists ? (info as any).size ?? 0 : 0;
     }
     if (!fileSize) {
-      Alert.alert('Error', 'Could not determine file size. Please try again.');
+      appAlert('Error', 'Could not determine file size. Please try again.');
       return;
     }
 
@@ -474,7 +475,7 @@ export default function UploadScreen() {
   }
 
   async function handleDeleteErrorVideo(video: any) {
-    Alert.alert(
+    appAlert(
       'Upload Failed',
       `"${video.title ?? 'Untitled'}" failed to process.\n\nDelete this video and re-upload it to try again.`,
       [
@@ -488,7 +489,7 @@ export default function UploadScreen() {
               queryClient.invalidateQueries({ queryKey: ['my-videos', user?.id] });
               queryClient.invalidateQueries({ queryKey: ['user-videos', user?.id] });
             } catch {
-              Alert.alert('Error', 'Could not delete the video. Please try again.');
+              appAlert('Error', 'Could not delete the video. Please try again.');
             }
           },
         },

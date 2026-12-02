@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -40,7 +41,7 @@ export default function BlockedUsersScreen() {
 
   function confirmUnblock(u: BlockedUser) {
     const name = u.username ? `@${u.username}` : u.displayName ?? 'this user';
-    Alert.alert(
+    appAlert(
       `Unblock ${name}?`,
       'They will be able to see your Experiences again, and their Experiences and comments will show for you again.',
       [
@@ -60,7 +61,7 @@ export default function BlockedUsersScreen() {
       // Their videos and comments should show again.
       queryClient.invalidateQueries({ queryKey: ['feed'] });
     } catch (err: any) {
-      Alert.alert('Could not unblock', err?.message ?? 'Please try again.');
+      appAlert('Could not unblock', err?.message ?? 'Please try again.');
     } finally {
       setUnblockingId(null);
     }

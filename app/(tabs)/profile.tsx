@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   ActivityIndicator,
@@ -87,7 +88,7 @@ export default function ProfileScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setIsEditing(false);
     } catch (err: any) {
-      Alert.alert('Error', err?.message ?? 'Could not save changes.');
+      appAlert('Error', err?.message ?? 'Could not save changes.');
     } finally {
       setSavingProfile(false);
     }
@@ -191,7 +192,7 @@ const videos = allVideos.filter((v) => {
     const body = errorDetail
       ? `"${video.title ?? 'Untitled'}" failed to process.\n\nReason: ${errorDetail}\n\nDelete this video and re-upload it to try again.`
       : `"${video.title ?? 'Untitled'}" failed to process.\n\nDelete this video and re-upload it to try again.`;
-    Alert.alert(
+    appAlert(
       'Upload Failed',
       body,
       [
@@ -205,7 +206,7 @@ const videos = allVideos.filter((v) => {
               queryClient.invalidateQueries({ queryKey: ['user-videos', user?.id] });
               queryClient.invalidateQueries({ queryKey: ['my-videos', user?.id] });
             } catch {
-              Alert.alert('Error', 'Could not delete the video. Please try again.');
+              appAlert('Error', 'Could not delete the video. Please try again.');
             }
           },
         },
@@ -400,7 +401,7 @@ const videos = allVideos.filter((v) => {
                     { opacity: pressed ? 0.7 : 1 },
                   ]}
                   onPress={() =>
-                    Alert.alert(
+                    appAlert(
                       video.title ?? 'Processing video',
                       `Status: ${statusLabel}\n\nCloudflare is encoding your video. This usually takes under a minute. Your video will appear in the feed once it's ready.`,
                       [{ text: 'OK' }],
@@ -488,7 +489,7 @@ const videos = allVideos.filter((v) => {
                 ) : (
                   <>
                     <Text style={styles.gridEmptyText}>No Experiences yet</Text>
-                    <Text style={styles.gridEmptySub}>Upload your first Experience from the + tab.</Text>
+                    <Text style={styles.gridEmptySub}>Tap Upload to add your first Experience.</Text>
                   </>
                 )}
               </View>

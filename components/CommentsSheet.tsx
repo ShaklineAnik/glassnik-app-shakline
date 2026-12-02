@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -98,7 +99,7 @@ export function CommentsSheet({ videoId, onClose }: Props) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     },
     onError: () => {
-      Alert.alert('Could not post comment', 'Please try again.');
+      appAlert('Could not post comment', 'Please try again.');
     },
   });
 

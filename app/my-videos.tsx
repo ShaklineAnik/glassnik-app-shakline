@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -157,12 +158,12 @@ export default function MyVideosScreen() {
       });
     },
     onError: (err: any) => {
-      Alert.alert('Delete failed', err?.message ?? 'Could not delete video.');
+      appAlert('Delete failed', err?.message ?? 'Could not delete video.');
     },
   });
 
   function confirmDelete(video: VideoItem) {
-    Alert.alert(
+    appAlert(
       'Delete video',
       `Delete "${video.title ?? 'this video'}"? This cannot be undone.`,
       [
@@ -182,7 +183,7 @@ export default function MyVideosScreen() {
   async function handleChangeThumbnail(video: VideoItem) {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission required', 'Allow photo access to change the thumbnail.');
+      appAlert('Permission required', 'Allow photo access to change the thumbnail.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -216,9 +217,9 @@ export default function MyVideosScreen() {
         if (old?.data) return { ...old, data: old.data.map(patch) };
         return old;
       });
-      Alert.alert('Thumbnail updated!', 'Your new thumbnail has been saved.');
+      appAlert('Thumbnail updated!', 'Your new thumbnail has been saved.');
     } catch (e: any) {
-      Alert.alert('Upload failed', e?.message ?? 'Could not upload thumbnail.');
+      appAlert('Upload failed', e?.message ?? 'Could not upload thumbnail.');
     } finally {
       setUploadingThumbId(null);
     }
@@ -265,10 +266,10 @@ export default function MyVideosScreen() {
         return old;
       });
 
-      Alert.alert('Saved', 'Your changes have been saved.');
+      appAlert('Saved', 'Your changes have been saved.');
       setEditingVideo(null);
     } catch (e: any) {
-      Alert.alert('Could not save', e?.message ?? 'Please try again.');
+      appAlert('Could not save', e?.message ?? 'Please try again.');
     } finally {
       setSavingEdit(false);
     }
@@ -277,7 +278,7 @@ export default function MyVideosScreen() {
   function showStatusDetail(video: VideoItem) {
     const sc = getStatusConfig(video.status);
     const pending = isPendingStatus(video.status);
-    Alert.alert(
+    appAlert(
       sc.label,
       pending
         ? `Submitted ${timeAgo(video.createdAt)} ago. Every video is manually reviewed to ensure it meets Glassnik's Eye-POV standards. Most videos are published within 1 hour, although reviews may take up to 24 hours during busy periods.`
@@ -298,7 +299,7 @@ export default function MyVideosScreen() {
     options.push({ text: 'Delete', style: 'destructive', onPress: () => confirmDelete(video) });
     options.push({ text: 'Cancel', style: 'cancel' });
 
-    Alert.alert(video.title ?? 'Video options', undefined, options);
+    appAlert(video.title ?? 'Video options', undefined, options);
   }
 
   const renderItem = useCallback(({ item }: { item: VideoItem }) => {
@@ -516,7 +517,7 @@ export default function MyVideosScreen() {
         <View style={styles.center}>
           <Feather name="video-off" size={40} color="rgba(255,255,255,0.2)" />
           <Text style={styles.emptyText}>No videos yet</Text>
-          <Text style={styles.emptySub}>Upload your first video from the + tab.</Text>
+          <Text style={styles.emptySub}>Tap Upload to add your first video.</Text>
         </View>
       ) : (
         <FlatList
