@@ -112,6 +112,12 @@ function editedUrl(jobId: string): string {
   return `${AI_EDIT_URL}/api/v1/jobs/${jobId}/edited`;
 }
 
+// The edited clip is behind the Glassnik login, so it is fetched with the header.
+async function fetchEditedBlob(jobId: string): Promise<Blob> {
+  const res = await withAuthRetry((auth) => fetch(editedUrl(jobId), { headers: auth }));
+  if (!res.ok) throw new Error(`Could not load the edited video (HTTP ${res.status})`);
+  return res.blob();
+}
 export const aiEditApi = {
   editedUrl,
   authHeaders,
@@ -159,9 +165,14 @@ export const aiEditApi = {
     await call<unknown>(`/api/v1/jobs/${jobId}/retry`, { method: 'POST' });
   },
 
-  // Saves the edited clip locally so the normal Glassnik upload can send it.
-  async downloadEdited(jobId: string): Promise<string> {
-    if (Platform.OS === 'web') return editedUrl(jobId);
+  // Saves the edited clip so the normal Glassnik upload can send it.
+  // Native: a cache file. Web: a blob URL, because a plain URL cannot carry
+  // the login header.
+  async downloadEdited(jobId: string): Promise<{ uri: string; size: number }> {
+    if (Platform.OS === 'web') {
+      const blob = await fetchEditedBlob(jobId);
+      return { uri: URL.createObjectURL(blob), size: blob.size };
+    }
     const dest = `${LegacyFS.cacheDirectory ?? ''}ai_edit_${jobId}.mp4`;
     const res = await withAuthRetry((auth) =>
       LegacyFS.downloadAsync(editedUrl(jobId), dest, { headers: auth }),
@@ -169,6 +180,16 @@ export const aiEditApi = {
     if (res.status !== 200) {
       throw new Error(`Could not download the edited video (HTTP ${res.status})`);
     }
-    return res.uri;
+    const info = await LegacyFS.getInfoAsync(res.uri);
+    return { uri: res.uri, size: info.exists ? ((info as any).size ?? 0) : 0 };
+  },
+
+  // What the preview player loads: native sends the header, web plays a blob.
+  async previewSource(jobId: string): Promise<{ uri: string; headers?: Record<string, string> }> {
+    if (Platform.OS === 'web') {
+      const blob = await fetchEditedBlob(jobId);
+      return { uri: URL.createObjectURL(blob) };
+    }
+    return { uri: editedUrl(jobId), headers: await authHeaders() };
   },
 };

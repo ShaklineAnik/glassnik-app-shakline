@@ -26,24 +26,34 @@ function fmt(sec?: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function EditedPreview({ url }: { url: string }) {
-  // The edited clip is behind the Glassnik login, so the player sends it too.
-  const [headers, setHeaders] = useState<Record<string, string> | null>(null);
+type PreviewSource = { uri: string; headers?: Record<string, string> };
+
+function EditedPreview({ jobId }: { jobId: string }) {
+  // The edited clip is behind the Glassnik login: native sends the header,
+  // web plays a blob fetched with it.
+  const [source, setSource] = useState<PreviewSource | null>(null);
   useEffect(() => {
     let alive = true;
-    aiEditApi.authHeaders().then((h) => {
-      if (alive) setHeaders(h);
-    });
+    let blobUrl: string | null = null;
+    aiEditApi
+      .previewSource(jobId)
+      .then((s) => {
+        if (s.uri.startsWith('blob:')) blobUrl = s.uri;
+        if (alive) setSource(s);
+        else if (blobUrl) URL.revokeObjectURL(blobUrl);
+      })
+      .catch(() => {});
     return () => {
       alive = false;
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  }, [url]);
-  if (!headers) return <View style={styles.preview} />;
-  return <EditedPlayer url={url} headers={headers} />;
+  }, [jobId]);
+  if (!source) return <View style={styles.preview} />;
+  return <EditedPlayer source={source} />;
 }
 
-function EditedPlayer({ url, headers }: { url: string; headers: Record<string, string> }) {
-  const player = useVideoPlayer({ uri: url, headers }, (p) => {
+function EditedPlayer({ source }: { source: PreviewSource }) {
+  const player = useVideoPlayer(source, (p) => {
     p.loop = false;
   });
   return <VideoView player={player} style={styles.preview} nativeControls contentFit="contain" />;
@@ -52,7 +62,7 @@ function EditedPlayer({ url, headers }: { url: string; headers: Record<string, s
 type Props = {
   fileUri: string;
   fileName: string;
-  onUseEdited: (uri: string, name: string) => void;
+  onUseEdited: (uri: string, name: string, size: number) => void;
   onBusyChange?: (busy: boolean) => void;
 };
 
@@ -195,8 +205,8 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
       if (job.status !== 'submitted_to_moderation') {
         await aiEditApi.submitModeration(job.job_id);
       }
-      const uri = await aiEditApi.downloadEdited(job.job_id);
-      onUseEdited(uri, `ai_edit_${job.job_id}.mp4`);
+      const file = await aiEditApi.downloadEdited(job.job_id);
+      onUseEdited(file.uri, `ai_edit_${job.job_id}.mp4`, file.size);
     } catch (e: any) {
       setError(e?.message ?? 'Could not use the edited video.');
     } finally {
@@ -321,7 +331,7 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
               - {w}
             </Text>
           ))}
-          <EditedPreview url={aiEditApi.editedUrl(job.job_id)} />
+          <EditedPreview jobId={job.job_id} />
         </>
       )}
 

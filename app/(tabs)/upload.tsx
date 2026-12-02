@@ -868,10 +868,10 @@ export default function UploadScreen() {
             fileUri={pickedUri}
             fileName={pickedName}
             onBusyChange={setAiBusy}
-            onUseEdited={(uri, name) => {
+            onUseEdited={(uri, name, size) => {
               setPickedUri(uri);
               setPickedName(name);
-              setPickedSize(0);
+              setPickedSize(size);
               setAiEdited(true);
               setAiBusy(false);
             }}
