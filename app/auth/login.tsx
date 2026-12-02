@@ -1,7 +1,7 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -29,14 +29,14 @@ export default function LoginScreen() {
 
   async function handleLogin() {
     if (!email.trim() || !password) {
-      Alert.alert('Missing fields', 'Please enter your email and password.');
+      appAlert('Missing fields', 'Please enter your email and password.');
       return;
     }
     setLoading(true);
     try {
       await login(email.trim().toLowerCase(), password);
     } catch (err: any) {
-      Alert.alert('Login failed', err?.message ?? 'Please check your credentials.');
+      appAlert('Login failed', err?.message ?? 'Please check your credentials.');
     } finally {
       setLoading(false);
     }
@@ -91,6 +91,8 @@ export default function LoginScreen() {
                 placeholderTextColor="rgba(255,255,255,0.35)"
                 value={password}
                 onChangeText={setPassword}
+                onSubmitEditing={handleLogin}
+                returnKeyType="go"
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 selectionColor={TIKTOK_RED}

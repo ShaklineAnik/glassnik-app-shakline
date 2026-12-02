@@ -1,3 +1,4 @@
+import { appAlert } from '@/lib/appAlert';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -102,7 +103,7 @@ export default function SettingsScreen() {
   }
 
   async function handleLogout() {
-    Alert.alert(
+    appAlert(
       'Sign out',
       'Are you sure you want to sign out?',
       [
