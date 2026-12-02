@@ -5,7 +5,7 @@ async function getToken(): Promise<string | null> {
     return getAccessToken();
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
     const refreshToken = await getRefreshToken();
   if (!refreshToken) return null;
   try {

@@ -1,8 +1,11 @@
 import { Platform } from 'react-native';
 import * as LegacyFS from 'expo-file-system/legacy';
+import { getAccessToken } from './tokenStore';
+import { refreshAccessToken } from './api';
 
 // AI video editing service (Glassnik Project 3).
 // The app never holds an API key; the service keeps it server-side.
+// Every request carries the user's Glassnik login so the service can check it.
 const AI_EDIT_URL = (process.env.EXPO_PUBLIC_AI_EDIT_URL ?? '').replace(/\/+$/, '');
 
 export type AiJobStatus =
@@ -55,7 +58,25 @@ export function isAiEditEnabled(): boolean {
   return AI_EDIT_URL.length > 0;
 }
 
+async function authHeaders(): Promise<Record<string, string>> {
+  const token = await getAccessToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+// One retry after a token refresh, the same rule lib/api.ts uses.
+async function withAuthRetry<R extends { status: number }>(
+  send: (auth: Record<string, string>) => Promise<R>,
+): Promise<R> {
+  const first = await send(await authHeaders());
+  if (first.status !== 401) return first;
+  const fresh = await refreshAccessToken();
+  if (!fresh) return first;
+  return send({ Authorization: `Bearer ${fresh}` });
+}
+
 function readError(body: any, status: number): string {
+  if (status === 401) return 'Please log in again to use AI editing.';
+  if (status === 403) return 'AI editing needs videographer access.';
   const d = body?.detail;
   if (typeof d === 'string') return d;
   if (d && typeof d.message === 'string') return d.message;
@@ -71,8 +92,13 @@ function parse(text: string): any {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${AI_EDIT_URL}${path}`, init);
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await withAuthRetry((auth) =>
+    fetch(`${AI_EDIT_URL}${path}`, {
+      ...init,
+      headers: { ...((init.headers as Record<string, string>) ?? {}), ...auth },
+    }),
+  );
   const body = parse(await res.text());
   if (!res.ok) throw new Error(readError(body, res.status));
   return body as T;
@@ -88,6 +114,7 @@ function editedUrl(jobId: string): string {
 
 export const aiEditApi = {
   editedUrl,
+  authHeaders,
 
   async createJob(fileUri: string, fileName: string): Promise<AiJob> {
     if (Platform.OS === 'web') {
@@ -96,12 +123,15 @@ export const aiEditApi = {
       form.append('file', blob, fileName);
       return call<AiJob>('/api/v1/jobs', { method: 'POST', body: form });
     }
-    const result = await LegacyFS.uploadAsync(`${AI_EDIT_URL}/api/v1/jobs`, fileUri, {
-      httpMethod: 'POST',
-      uploadType: LegacyFS.FileSystemUploadType.MULTIPART,
-      fieldName: 'file',
-      mimeType: mimeFor(fileName),
-    });
+    const result = await withAuthRetry((auth) =>
+      LegacyFS.uploadAsync(`${AI_EDIT_URL}/api/v1/jobs`, fileUri, {
+        httpMethod: 'POST',
+        uploadType: LegacyFS.FileSystemUploadType.MULTIPART,
+        fieldName: 'file',
+        mimeType: mimeFor(fileName),
+        headers: auth,
+      }),
+    );
     const body = parse(result.body);
     if (result.status < 200 || result.status >= 300) {
       throw new Error(readError(body, result.status));
@@ -133,7 +163,9 @@ export const aiEditApi = {
   async downloadEdited(jobId: string): Promise<string> {
     if (Platform.OS === 'web') return editedUrl(jobId);
     const dest = `${LegacyFS.cacheDirectory ?? ''}ai_edit_${jobId}.mp4`;
-    const res = await LegacyFS.downloadAsync(editedUrl(jobId), dest);
+    const res = await withAuthRetry((auth) =>
+      LegacyFS.downloadAsync(editedUrl(jobId), dest, { headers: auth }),
+    );
     if (res.status !== 200) {
       throw new Error(`Could not download the edited video (HTTP ${res.status})`);
     }

@@ -27,7 +27,23 @@ function fmt(sec?: number): string {
 }
 
 function EditedPreview({ url }: { url: string }) {
-  const player = useVideoPlayer(url, (p) => {
+  // The edited clip is behind the Glassnik login, so the player sends it too.
+  const [headers, setHeaders] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    aiEditApi.authHeaders().then((h) => {
+      if (alive) setHeaders(h);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  if (!headers) return <View style={styles.preview} />;
+  return <EditedPlayer url={url} headers={headers} />;
+}
+
+function EditedPlayer({ url, headers }: { url: string; headers: Record<string, string> }) {
+  const player = useVideoPlayer({ uri: url, headers }, (p) => {
     p.loop = false;
   });
   return <VideoView player={player} style={styles.preview} nativeControls contentFit="contain" />;
