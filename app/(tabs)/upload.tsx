@@ -24,6 +24,7 @@ import { useColors } from '@/hooks/useColors';
 import { useAuth } from '@/context/AuthContext';
 import { mobileApi, userApi, videoApi } from '@/lib/api';
 import { useUploadGuard } from '@/context/UploadGuardContext';
+import AiEditPanel from '@/components/AiEditPanel';
 
 // ─── Category list (matches Explore) — reordered to match the MVP spec ────────
 const UPLOAD_CATEGORIES = [
@@ -75,6 +76,8 @@ export default function UploadScreen() {
   const [phase, setPhase] = useState<UploadPhase>('idle');
   const [uploadProgress, setUploadProgress] = useState(0); // 0–1
   const [statusMsg, setStatusMsg] = useState('');
+  const [aiEdited, setAiEdited] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
 
   const navigation = useNavigation();
   const { setGuardActive, cancelUploadRef, intentionalLeaveRef } = useUploadGuard();
@@ -240,6 +243,7 @@ export default function UploadScreen() {
       }
 
       setPickedSize(fileSize);
+      setAiEdited(false);
       setPhase('idle');
       setUploadProgress(0);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -385,6 +389,7 @@ export default function UploadScreen() {
       setPickedUri(null);
       setPickedName('');
       setPickedSize(0);
+      setAiEdited(false);
       setTitle('');
       setLocation('');
       setCategory(null);
@@ -642,7 +647,7 @@ export default function UploadScreen() {
                 Video selected — {pickedName}
               </Text>
             </View>
-            {!isUploading && (
+            {!isUploading && !aiBusy && (
               <Pressable onPress={pickVideo} hitSlop={8}>
                 <Text style={[styles.changeVideoLink, { color: colors.primary }]}>Change video</Text>
               </Pressable>
@@ -857,8 +862,29 @@ export default function UploadScreen() {
           </View>
         )}
 
+        {/* AI edit (optional) */}
+        {pickedUri && phase === 'idle' && !aiEdited && (
+          <AiEditPanel
+            fileUri={pickedUri}
+            fileName={pickedName}
+            onBusyChange={setAiBusy}
+            onUseEdited={(uri, name) => {
+              setPickedUri(uri);
+              setPickedName(name);
+              setPickedSize(0);
+              setAiEdited(true);
+              setAiBusy(false);
+            }}
+          />
+        )}
+        {pickedUri && phase === 'idle' && aiEdited && (
+          <Text style={{ fontSize: 12, fontFamily: 'Inter_500Medium', color: colors.primary }}>
+            AI-edited version selected. Tap "Change video" to start again.
+          </Text>
+        )}
+
         {/* Upload button */}
-        {pickedUri && phase === 'idle' && (
+        {pickedUri && phase === 'idle' && !aiBusy && (
           <Pressable
             style={({ pressed }) => [
               styles.uploadBtn,
