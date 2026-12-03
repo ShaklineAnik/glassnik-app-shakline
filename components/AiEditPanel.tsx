@@ -350,8 +350,10 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
       {!failed && unresolved.length > 0 && (
         <View style={styles.flags}>
           <Text style={[styles.body, { color: colors.foreground }]}>
-            The AI found {unresolved.length} moment(s) that may show private details. Watch the preview, then confirm
-            each one.
+            The AI found {unresolved.length} moment(s) that may show private details.{' '}
+            {unresolved.some(({ f }) => CREATOR_CLEARABLE.includes(f.category))
+              ? 'Watch the preview, then confirm the ones you have checked.'
+              : 'A Glassnik moderator needs to review them before you can use the edited video.'}
           </Text>
           {unresolved.map(({ f, i }) => (
             <View key={i} style={[styles.flag, { borderColor: colors.border }]}>
