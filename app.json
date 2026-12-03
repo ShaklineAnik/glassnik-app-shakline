@@ -22,8 +22,6 @@
         "NSMicrophoneUsageDescription": "Glassnik uses your microphone to capture audio with your POV recordings.",
         "NSPhotoLibraryUsageDescription": "Glassnik needs access to your photo library to upload videos and thumbnails.",
         "NSPhotoLibraryAddUsageDescription": "Glassnik saves your recorded videos to your photo library.",
-        "NSLocationWhenInUseUsageDescription": "Glassnik uses your location to show you nearby POV content and tag your videos.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Glassnik uses your location to show you nearby POV content and tag your videos.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -38,9 +36,7 @@
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -57,12 +53,6 @@
           "photosPermission": "Glassnik needs access to your photos to upload videos and thumbnails.",
           "cameraPermission": "Glassnik uses your camera to record POV videos from your glasses.",
           "microphonePermission": "Glassnik uses your microphone to capture audio with your POV recordings."
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Glassnik uses your location to show you nearby POV content and tag your videos."
         }
       ],
       "expo-secure-store",
