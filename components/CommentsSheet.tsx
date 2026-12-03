@@ -22,6 +22,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '@/context/AuthContext';
 import { videoApi } from '@/lib/api';
+import { trackEngagement } from '@/lib/analytics';
 import type { Comment } from '@/types';
 
 interface Props {
@@ -96,6 +97,7 @@ export function CommentsSheet({ videoId, onClose }: Props) {
         return [newComment, ...prev];
       });
       setText('');
+      if (videoId) trackEngagement(videoId, 'comment');
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     },
     onError: () => {

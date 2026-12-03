@@ -25,6 +25,7 @@ import { userApi, videoApi } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useMute } from '@/context/MuteContext';
 import { reportPaused } from '@/lib/music/pauseStore';
+import { trackEngagement, useExperienceTracking } from '@/lib/analytics';
 
 interface Props {
   video: SampleVideo;
@@ -72,6 +73,8 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
   const player = useVideoPlayer(video.uri, useCallback((p: import('expo-video').VideoPlayer) => {
     p.loop = true;
   }, []));
+
+  useExperienceTracking({ player, experienceId: video.id, isActive, paused });
 
   useEffect(() => {
     console.log('VIDEO URI:', video.uri);
@@ -138,10 +141,13 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
     const apiCall = wasLiked
       ? videoApi.unlikeVideo(video.id)
       : videoApi.likeVideo(video.id);
-    apiCall.catch(() => {
-      setLiked(wasLiked);
-      setLikeCount((c) => c + (wasLiked ? 1 : -1));
-    });
+    apiCall.then(
+      () => trackEngagement(video.id, wasLiked ? 'unlike' : 'like'),
+      () => {
+        setLiked(wasLiked);
+        setLikeCount((c) => c + (wasLiked ? 1 : -1));
+      },
+    );
   }
 
   function handleTap() {
@@ -159,9 +165,10 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
   async function handleShare() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     try {
-      await Share.share({
+      const result = await Share.share({
         message: `Check out this video by @${video.creator.username} on Glassnik${video.description ? ': ' + video.description : ''}`,
       });
+      if (result.action === Share.sharedAction) trackEngagement(video.id, 'share');
     } catch {}
   }
 
