@@ -313,6 +313,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderRadius: 20,
     paddingHorizontal: 16,
+    // Android adds its own vertical padding to TextInput, which cuts the
+    // text off inside a fixed 40px height.
+    paddingVertical: 0,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
     color: '#fff',
     fontSize: 14,
     fontFamily: 'Inter_400Regular',
