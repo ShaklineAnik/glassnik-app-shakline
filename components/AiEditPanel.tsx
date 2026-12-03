@@ -11,6 +11,18 @@ const POLL_MS = 3000;
 const MAX_WAIT_MS = 20 * 60 * 1000;
 const REVIEW_NOTE = 'Reviewed by the creator in the mobile app';
 
+// Creators may confirm blurred faces and number plates. Screens, documents and
+// other flags stay moderator-only; the AI service gates the same rule by role.
+const CREATOR_CLEARABLE = ['face', 'license_plate'];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  face: 'Face',
+  license_plate: 'Number plate',
+  private_screen: 'Screen',
+  document: 'Document',
+  other: 'Other',
+};
+
 const STATUS_LABELS: Record<string, string> = {
   queued: 'Waiting in the queue...',
   analyzing: 'Finding the best moments...',
@@ -344,10 +356,16 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
           {unresolved.map(({ f, i }) => (
             <View key={i} style={[styles.flag, { borderColor: colors.border }]}>
               <Text style={[styles.flagTitle, { color: colors.foreground }]}>
-                {fmt(f.start_seconds)}-{fmt(f.end_seconds)} | {f.category} ({f.severity})
+                {fmt(f.start_seconds)}-{fmt(f.end_seconds)} | {CATEGORY_LABELS[f.category] ?? f.category} ({f.severity})
               </Text>
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>{f.description}</Text>
-              {btn('I have checked this', () => resolveFlag(i), false, acting)}
+              {CREATOR_CLEARABLE.includes(f.category) ? (
+                btn('I have checked this', () => resolveFlag(i), false, acting)
+              ) : (
+                <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                  A Glassnik moderator needs to review this one. You can keep your original video instead.
+                </Text>
+              )}
             </View>
           ))}
         </View>
