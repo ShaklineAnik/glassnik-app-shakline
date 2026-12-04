@@ -120,8 +120,13 @@ function ClassicTabLayout() {
   const isWeb = Platform.OS === 'web';
   const isIOS = Platform.OS === 'ios';
 
+  // The tab bar is never shown (navigation is in the feed header and the
+  // Sidebar), so it is not rendered at all. Keeping it mounted but hidden
+  // crashed Android release builds when the focused tab changed
+  // (Fabric addViewAt: "The specified child already has a parent").
   return (
     <Tabs
+      tabBar={() => null}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#fff',
