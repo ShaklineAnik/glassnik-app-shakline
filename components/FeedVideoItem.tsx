@@ -287,6 +287,20 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
 
     return (
       <View style={[styles.container, { width, height: ITEM_HEIGHT }]}>
+      {/* The thumbnail (or placeholder) stays mounted all the time and the
+          video is layered on top only while active. Swapping the video view
+          for an image in the same slot crashed release builds on Android
+          (Fabric addViewAt: "The specified child already has a parent"). */}
+      {video.thumbnailUrl ? (
+        <Image
+          source={{ uri: video.thumbnailUrl }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+        />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, styles.videoPlaceholder]} />
+      )}
+      <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
         {isActive ? (
           <VideoView
             player={player}
@@ -295,16 +309,8 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
             nativeControls={false}
             surfaceType="textureView"
           />
-      ) : video.thumbnailUrl ? (
-        <Image
-          source={{ uri: video.thumbnailUrl }}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={300}
-        />
-      ) : (
-        <View style={[StyleSheet.absoluteFill, styles.videoPlaceholder]} />
-      )}
+        ) : null}
+      </View>
 
       <Pressable style={StyleSheet.absoluteFill} onPress={handleTap} />
 
