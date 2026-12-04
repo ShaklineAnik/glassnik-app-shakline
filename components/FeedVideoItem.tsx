@@ -72,6 +72,13 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
 
   const player = useVideoPlayer(video.uri, useCallback((p: import('expo-video').VideoPlayer) => {
     p.loop = true;
+    // Up to five feed items are mounted at once, each with its own player.
+    // With the default buffer each player could preload a large part of its
+    // video, which ran the Android app out of memory (OutOfMemoryError).
+    p.bufferOptions = {
+      preferredForwardBufferDuration: 10,
+      maxBufferBytes: 16 * 1024 * 1024,
+    };
   }, []));
 
   useExperienceTracking({ player, experienceId: video.id, isActive, paused });
