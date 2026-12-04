@@ -15,6 +15,9 @@
       }
     },
     "preview": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://glassnik-backend-vub3pcnoma-ts.a.run.app"
+      },
       "distribution": "internal",
       "ios": {
         "simulator": false
@@ -24,6 +27,9 @@
       }
     },
     "production": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://glassnik-backend-vub3pcnoma-ts.a.run.app"
+      },
       "autoIncrement": true,
       "ios": {
         "simulator": false

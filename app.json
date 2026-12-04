@@ -1,10 +1,11 @@
 {
   "expo": {
     "name": "Glassnik",
-    "slug": "mobile",
+    "slug": "glassnik",
+    "owner": "glassnik",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon_2.png",
+    "icon": "./assets/images/icon-glassnik.png",
     "scheme": "glassnik",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -29,18 +30,21 @@
       "package": "com.glassnik.mobile",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon_2.png",
-        "backgroundColor": "#060609"
+        "foregroundImage": "./assets/images/adaptive-icon-glassnik.png",
+        "backgroundColor": "#00B5B5"
       },
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
     },
     "web": {
-      "favicon": "./assets/images/icon_2.png"
+      "favicon": "./assets/images/favicon-glassnik.png"
     },
     "plugins": [
       "expo-router",
@@ -61,6 +65,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "dad91c26-99c8-4b12-b354-634e954427b4"
+      }
     }
   }
 }
