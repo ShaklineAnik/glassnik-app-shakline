@@ -17,6 +17,7 @@ import { useRouter, usePathname } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { userApi } from '@/lib/api';
+import { hasCapability } from '@/lib/capabilities';
 
 const MOBILE_BREAKPOINT = 768;
 
@@ -75,9 +76,7 @@ export function TopNav() {
     queryFn: userApi.getMyCapabilities,
     enabled: !!user,
   });
-  const hasCreatorCap = capabilities?.some(
-    (c: any) => c.capability?.name === 'mobile.creator' && c.status === 'ACTIVE',
-  );
+  const hasCreatorCap = hasCapability(capabilities, 'mobile.creator');
 
   const topPad = Platform.OS === 'web' ? 10 : insets.top + 6;
 

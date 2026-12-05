@@ -5,6 +5,7 @@ import { useRouter, usePathname, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { userApi } from '@/lib/api';
+import { hasCapability } from '@/lib/capabilities';
 
 type Leaf = {
   label: string;
@@ -41,9 +42,7 @@ export function Sidebar() {
     queryFn: userApi.getMyCapabilities,
     enabled: !!user,
   });
-  const hasCreatorCap = capabilities?.some(
-    (c: any) => c.capability?.name === 'mobile.creator' && c.status === 'ACTIVE',
-  );
+  const hasCreatorCap = hasCapability(capabilities, 'mobile.creator');
 
   const onExplorePage = pathname === '/(tabs)/explore' || pathname === '/explore';
   const currentDiscovery = onExplorePage ? (params.discovery ?? 'Explore') : null;

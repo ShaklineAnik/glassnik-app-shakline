@@ -24,6 +24,7 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
 import { useAuth } from '@/context/AuthContext';
 import { mobileApi, userApi, videoApi } from '@/lib/api';
+import { hasCapability } from '@/lib/capabilities';
 import { useUploadGuard } from '@/context/UploadGuardContext';
 import AiEditPanel from '@/components/AiEditPanel';
 
@@ -123,9 +124,7 @@ export default function UploadScreen() {
   // Videos that failed Cloudflare encoding
   const serverErrorVideos = allMyVideos.filter((v: any) => v.status === 'error');
 
-  const hasCreatorCap = capabilities?.some(
-    (c: any) => c.capability?.name === 'mobile.creator' && c.status === 'ACTIVE',
-  );
+  const hasCreatorCap = hasCapability(capabilities, 'mobile.creator');
 
   const topPad = Platform.OS === 'web' ? 67 : insets.top;
   const isUploading = phase === 'uploading' || phase === 'processing';

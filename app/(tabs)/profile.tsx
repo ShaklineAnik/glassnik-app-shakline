@@ -22,6 +22,7 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useAuth } from '@/context/AuthContext';
 import { userApi, videoApi } from '@/lib/api';
+import { isCapabilityUsable } from '@/lib/capabilities';
 import type { VideoItem } from '@/types';
 
 type GridTab = 'videos' | 'liked';
@@ -349,9 +350,9 @@ const videos = allVideos.filter((v) => {
                 {/* Capability badges — always shows "Videographer" rather than
                     the raw internal capability name (e.g. "mobile.creator"),
                     which should never be exposed to users. */}
-                {capabilities && capabilities.length > 0 && (
+                {capabilities && capabilities.some((cap: any) => isCapabilityUsable(cap)) && (
                   <View style={styles.capRow}>
-                    {capabilities.map((cap: any) => (
+                    {capabilities.filter((cap: any) => isCapabilityUsable(cap)).map((cap: any) => (
                       <View key={cap.id} style={styles.capBadge}>
                         <Text style={styles.capBadgeText}>Videographer</Text>
                       </View>

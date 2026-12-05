@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import type { Capability } from '@/types';
+import { isCapabilityUsable } from '@/lib/capabilities';
 
 const BADGE_ICONS: Record<string, React.ComponentProps<typeof Feather>['name']> = {
   'mobile.creator': 'video',
@@ -33,7 +34,7 @@ export function CapabilityBadge({ capability }: CapabilityBadgeProps) {
   const name = capability.capability?.name ?? 'Unknown';
   const icon = BADGE_ICONS[name] ?? 'award';
   const color = BADGE_COLORS[name] ?? colors.primary;
-  const isActive = capability.status === 'ACTIVE';
+  const isActive = isCapabilityUsable(capability);
 
   return (
     <View
