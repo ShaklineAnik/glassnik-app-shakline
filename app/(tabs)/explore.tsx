@@ -811,7 +811,18 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.15)',
     width: '100%',
   },
-  searchInput: { flex: 1, color: '#fff', fontSize: 14, fontFamily: 'Inter_400Regular', height: '100%' },
+  // Android adds font padding inside a fixed-height TextInput, which pushed
+  // the text up and cut it off. Same fix as the comment input.
+  searchInput: {
+    flex: 1,
+    color: '#fff',
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    height: '100%',
+    paddingVertical: 0,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
+  },
 
   header: {
     backgroundColor: '#000',
