@@ -155,6 +155,10 @@ const errorVideos = allVideos.filter(
   (v) => normaliseStatus(v.status) === 'error'
 );
 
+// The upload status card is only rendered when there is something to show,
+// so the grid tabs are the 2nd or 3rd child of the ScrollView.
+const hasUploadStatus = processingVideos.length > 0 || errorVideos.length > 0;
+
 const videos = allVideos.filter((v) => {
   const status = normaliseStatus(v.status);
   return status === 'published' || status === 'ready';
@@ -225,7 +229,7 @@ const videos = allVideos.filter((v) => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
-        stickyHeaderIndices={[1]}
+        stickyHeaderIndices={[hasUploadStatus ? 2 : 1]}
       >
         {/* ── Cover area ── */}
         <View style={[styles.cover, { paddingTop: topPad }]}>
@@ -365,7 +369,7 @@ const videos = allVideos.filter((v) => {
         </View>
 
         {/* ── Processing videos ── */}
-        {(processingVideos.length > 0 || errorVideos.length > 0) && (
+        {hasUploadStatus && (
           <View style={styles.processingSection}>
             <View style={styles.processingSectionHeader}>
               {processingVideos.length > 0 && (
@@ -454,20 +458,25 @@ const videos = allVideos.filter((v) => {
           </View>
         )}
 
-        {/* ── Sticky grid tabs ── */}
-        <View style={styles.gridTabs}>
-          <Pressable
-            style={[styles.gridTab, gridTab === 'videos' && styles.gridTabActive]}
-            onPress={() => setGridTab('videos')}
-          >
-            <Feather name="grid" size={20} color={gridTab === 'videos' ? '#fff' : 'rgba(255,255,255,0.4)'} />
-          </Pressable>
-          <Pressable
-            style={[styles.gridTab, gridTab === 'liked' && styles.gridTabActive]}
-            onPress={() => setGridTab('liked')}
-          >
-            <Feather name="heart" size={20} color={gridTab === 'liked' ? '#fff' : 'rgba(255,255,255,0.4)'} />
-          </Pressable>
+        {/* ── Sticky grid tabs ──
+            Wrapped in a plain View: on Android the sticky header replaces the
+            style of its direct child, which dropped flexDirection: 'row' and
+            stacked the two icons. */}
+        <View>
+          <View style={styles.gridTabs}>
+            <Pressable
+              style={[styles.gridTab, gridTab === 'videos' && styles.gridTabActive]}
+              onPress={() => setGridTab('videos')}
+            >
+              <Feather name="grid" size={20} color={gridTab === 'videos' ? '#fff' : 'rgba(255,255,255,0.4)'} />
+            </Pressable>
+            <Pressable
+              style={[styles.gridTab, gridTab === 'liked' && styles.gridTabActive]}
+              onPress={() => setGridTab('liked')}
+            >
+              <Feather name="heart" size={20} color={gridTab === 'liked' ? '#fff' : 'rgba(255,255,255,0.4)'} />
+            </Pressable>
+          </View>
         </View>
 
         {/* ── Video grid ── */}
