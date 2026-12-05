@@ -325,8 +325,6 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
 
       <Pressable style={StyleSheet.absoluteFill} onPress={handleTap} />
 
-      <View style={[styles.gradientBottom, { pointerEvents: 'none' }]} />
-
       {paused && isActive && (
         <View style={[styles.pauseOverlay, { pointerEvents: 'none' }]}>
           <View style={styles.pauseIcon}>
@@ -482,14 +480,6 @@ const styles = StyleSheet.create({
   },
   videoPlaceholder: {
     backgroundColor: '#111',
-  },
-  gradientBottom: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 200,
-    backgroundColor: 'rgba(0,0,0,0.35)',
   },
 
   pauseOverlay: {
