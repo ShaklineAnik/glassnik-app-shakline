@@ -19,6 +19,7 @@ import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SampleVideo } from '@/constants/sampleVideos';
 import { userApi, videoApi } from '@/lib/api';
@@ -42,6 +43,9 @@ function formatCount(n: number): string {
 export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
   const { isMuted } = useMute();
   const { width, height } = useWindowDimensions();
+  // The app draws behind the Android navigation bar, so keep the bottom
+  // controls above it.
+  const insets = useSafeAreaInsets();
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(video.likes);
   const [paused, setPaused] = useState(false);
@@ -338,13 +342,13 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
       </Animated.View>
 
       {controlsVisible && (
-        <View style={styles.progressTrack}>
+        <View style={[styles.progressTrack, { bottom: 84 + insets.bottom }]}>
           <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
         </View>
       )}
 
       {controlsVisible && (
-        <View style={styles.bottomBox}>
+        <View style={[styles.bottomBox, { paddingBottom: 14 + insets.bottom }]}>
           {!isOwnVideo && (
             <View style={styles.creatorRow}>
               <Pressable disabled={video.creatorId == null || video.id.startsWith('sv-')} onPress={() => router.push(`/user/${video.creatorId}` as any)} hitSlop={8}><Text style={styles.creatorName}>@{video.creator.username}</Text></Pressable>
