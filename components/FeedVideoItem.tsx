@@ -342,13 +342,12 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
       </Animated.View>
 
       {controlsVisible && (
-        <View style={[styles.progressTrack, { bottom: 84 + insets.bottom }]}>
-          <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
-        </View>
-      )}
-
-      {controlsVisible && (
         <View style={[styles.bottomBox, { paddingBottom: 14 + insets.bottom }]}>
+          {/* Progress bar sits on the top edge of the bottom box, so it never
+              crosses the creator or place lines however tall the box is. */}
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+          </View>
           {!isOwnVideo && (
             <View style={styles.creatorRow}>
               <Pressable disabled={video.creatorId == null || video.id.startsWith('sv-')} onPress={() => router.push(`/user/${video.creatorId}` as any)} hitSlop={8}><Text style={styles.creatorName}>@{video.creator.username}</Text></Pressable>
@@ -517,7 +516,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 84,
+    top: 0,
     height: 2,
     backgroundColor: 'rgba(255,255,255,0.25)',
   },
