@@ -8,12 +8,6 @@
     "icon": "./assets/images/icon-glassnik.png",
     "scheme": "glassnik",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#060609"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.glassnik.mobile",
@@ -28,7 +22,6 @@
     },
     "android": {
       "package": "com.glassnik.mobile",
-      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon-glassnik.png",
         "backgroundColor": "#00B5B5"
@@ -60,7 +53,8 @@
         }
       ],
       "expo-secure-store",
-      "expo-audio"
+      "expo-audio",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
