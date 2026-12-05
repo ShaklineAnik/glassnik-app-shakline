@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { SampleVideo } from '@/constants/sampleVideos';
+import { groupDestinations } from '@/lib/destinations';
 import { DestinationCard } from './DestinationCard';
 import { useQuery } from '@tanstack/react-query';
 import { mobileApi } from '@/lib/api';
@@ -44,24 +45,7 @@ export function TrendingSection({
   // Trending Destinations — top 10 by number of videos at that destination.
   // Real ranking should be by view count per the spec; this uses video
   // count as the available proxy until that data exists.
-  const destinations = useMemo(() => {
-    const counts = new Map<string, { city: string; country: string; count: number }>();
-    for (const v of videos) {
-      if (!v.city && !v.country) continue;
-      const city = v.city ?? '';
-      const country = v.country ?? '';
-      const key = `${city}|${country}`;
-      const existing = counts.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        counts.set(key, { city, country, count: 1 });
-      }
-    }
-    return Array.from(counts.values())
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
-  }, [videos]);
+  const destinations = useMemo(() => groupDestinations(videos).slice(0, 10), [videos]);
 
   const DEST_COLS = isMobile ? 2 : 5;
   const DEST_GAP = 10;
@@ -96,7 +80,7 @@ export function TrendingSection({
                 country={d.city ? d.country : ''}
                 count={d.count}
                 width={destCardWidth}
-                onPress={() => onDestinationPress([d.city, d.country].filter(Boolean).join(', '))}
+                onPress={() => onDestinationPress(d.query)}
               />
             ))}
           </View>

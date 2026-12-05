@@ -4,6 +4,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { SampleVideo } from '@/constants/sampleVideos';
 import { DestinationCard } from './DestinationCard';
+import { groupDestinations } from '@/lib/destinations';
 
 interface Props {
   videos: SampleVideo[];
@@ -17,22 +18,7 @@ export function NearbySection({ videos, isMobile, contentWidth, onDestinationPre
   // all available destinations from existing video data, not ones actually
   // sorted by distance from the viewer. True "nearby" sorting needs device
   // location + backend distance calculation, which doesn't exist yet.
-  const destinations = useMemo(() => {
-    const counts = new Map<string, { city: string; country: string; count: number }>();
-    for (const v of videos) {
-      if (!v.city && !v.country) continue;
-      const city = v.city ?? '';
-      const country = v.country ?? '';
-      const key = `${city}|${country}`;
-      const existing = counts.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        counts.set(key, { city, country, count: 1 });
-      }
-    }
-    return Array.from(counts.values()).sort((a, b) => b.count - a.count);
-  }, [videos]);
+  const destinations = useMemo(() => groupDestinations(videos), [videos]);
 
   const COLS = isMobile ? 2 : 5;
   const GAP = 10;
@@ -65,7 +51,7 @@ export function NearbySection({ videos, isMobile, contentWidth, onDestinationPre
               country={d.city ? d.country : ''}
               count={d.count}
               width={cardWidth}
-              onPress={() => onDestinationPress([d.city, d.country].filter(Boolean).join(', '))}
+              onPress={() => onDestinationPress(d.query)}
             />
           ))}
         </View>

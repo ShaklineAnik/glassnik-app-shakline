@@ -19,6 +19,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Feather } from '@expo/vector-icons';
 import { mobileApi } from '@/lib/api';
+import { groupDestinations } from '@/lib/destinations';
 import { SAMPLE_VIDEOS, type SampleVideo } from '@/constants/sampleVideos';
 import type { VideoAsset } from '@/types';
 import { TopNav } from '@/components/TopNav';
@@ -127,21 +128,7 @@ export default function ExploreScreen() {
     return [...sortedApi, ...(__DEV__ ? SAMPLE_VIDEOS : [])];
   }, [apiVideos]);
 
-  const trendingDestinations = useMemo(() => {
-    const counts = new Map<string, { label: string; count: number }>();
-    for (const v of allVideos) {
-      if (!v.city && !v.country) continue;
-      const label = [v.city, v.country].filter(Boolean).join(', ');
-      const key = label;
-      const existing = counts.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        counts.set(key, { label, count: 1 });
-      }
-    }
-    return Array.from(counts.values()).sort((a, b) => b.count - a.count);
-  }, [allVideos]);
+  const trendingDestinations = useMemo(() => groupDestinations(allVideos), [allVideos]);
 
   const filtered = useMemo(() => {
     let result = allVideos;
@@ -231,7 +218,7 @@ export default function ExploreScreen() {
                   <Text style={styles.sectionTitle}>Trending Destinations</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tagsRow}>
                     {trendingDestinations.map((d) => (
-                      <Pressable key={d.label} style={styles.trendChip} onPress={() => setQuery(d.label)}>
+                      <Pressable key={d.label} style={styles.trendChip} onPress={() => setQuery(d.query)}>
                         <Feather name="map-pin" size={12} color="#FE2C55" />
                         <Text style={styles.trendChipTag}>{d.label}</Text>
                         <Text style={styles.trendChipCount}>
@@ -462,7 +449,7 @@ export default function ExploreScreen() {
                       style={{ flex: 1 }}
                     >
                       {trendingDestinations.map((d) => (
-                        <Pressable key={d.label} style={styles.trendChipCompact} onPress={() => setQuery(d.label)}>
+                        <Pressable key={d.label} style={styles.trendChipCompact} onPress={() => setQuery(d.query)}>
                           <Feather name="map-pin" size={12} color="rgba(255,255,255,0.75)" />
                           <Text style={styles.trendChipCompactTag}>{d.label}</Text>
                           <Text style={styles.trendChipCompactCount}>{d.count}</Text>
