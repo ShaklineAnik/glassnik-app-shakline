@@ -87,13 +87,15 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
 
   useExperienceTracking({ player, experienceId: video.id, isActive, paused });
 
+  // Log playback errors in development only. The signed video URL is never
+  // logged, because it grants access to the file.
   useEffect(() => {
-    console.log('VIDEO URI:', video.uri);
+    if (!__DEV__) return;
     const sub = player.addListener('statusChange', (e: any) => {
-      console.log('VIDEO STATUS:', e.status, e.error?.message);
+      if (e.status === 'error') console.warn('Video playback error:', e.error?.message);
     });
     return () => sub.remove();
-  }, [player, video.uri]);
+  }, [player]);
 
   useEffect(() => {
     try {
