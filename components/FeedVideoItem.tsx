@@ -323,7 +323,10 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
         {isActive ? (
           <VideoView
             player={player}
-            style={StyleSheet.absoluteFill}
+            // On the web the player is a <video> element, which keeps its own
+            // size with only top/left/right/bottom set; width/height 100% makes
+            // it fill the screen there too.
+            style={[StyleSheet.absoluteFill, styles.videoFill]}
             contentFit="cover"
             nativeControls={false}
             surfaceType="textureView"
@@ -577,6 +580,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+  },
+  videoFill: {
+    width: '100%',
+    height: '100%',
   },
   metaPress: {
     flex: 1,
