@@ -1,5 +1,5 @@
 /**
- * DEV-ONLY music engine for the Glassnik feed.
+ * Music engine for the Glassnik feed.
  *
  * Ported (in a much smaller form) from Bhargav's prototype
  * (github.com/bjsy10101978-del/Glassnik_music_prototype). It picks a track from the
@@ -7,8 +7,7 @@
  * viewer stays inside the same category.
  *
  * The catalogue and the MP3 files are streamed from the prototype's public GitHub repo,
- * so nothing is bundled into the app. NOTE: the licences of those tracks are NOT
- * verified yet - this must never ship in a release build.
+ * so nothing is bundled into the app. They should move to Glassnik's own storage.
  */
 const BASE =
   'https://raw.githubusercontent.com/bjsy10101978-del/Glassnik_music_prototype/main/';

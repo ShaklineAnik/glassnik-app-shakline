@@ -17,17 +17,17 @@ interface Props {
 }
 
 /**
- * DEV-ONLY background music for the feed. Renders nothing in release builds.
+ * Background music for the feed (on in all builds since Dec 2026, at the
+ * product owner's request).
  * Music starts only after the viewer turns it on (button), never automatically.
  * Independent of the speaker button; pauses when the viewer pauses the video,
  * and when the viewer leaves the feed (Explore, Profile, another screen).
  */
 export function MusicController({ video }: Props) {
-  if (!__DEV__) return null;
-  return <DevMusic video={video} />;
+  return <FeedMusic video={video} />;
 }
 
-function DevMusic({ video }: Props) {
+function FeedMusic({ video }: Props) {
   const insets = useSafeAreaInsets();
   const [enabled, setEnabled] = useState(false);
   // True only while the feed screen is the one on screen.
@@ -91,9 +91,9 @@ function DevMusic({ video }: Props) {
       } else {
         playerRef.current.play();
       }
-      console.log('[MUSIC] context=' + ctxKey + ' track=' + track.id);
+      if (__DEV__) console.log('[MUSIC] context=' + ctxKey + ' track=' + track.id);
     } catch (e) {
-      console.log('[MUSIC] error', e);
+      if (__DEV__) console.log('[MUSIC] error', e);
     }
   }, []);
   playForRef.current = playFor;

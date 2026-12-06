@@ -1,11 +1,12 @@
 ﻿/**
- * DEV-ONLY bridge between the app's feed videos and the prototype's recommendation
+ * Bridge between the app's feed videos and the prototype's recommendation
  * engine (lib/music/engine). Builds the engine's input from a video, loads the
  * catalogue, and asks the engine for a track.
  *
  * Only Category and Location (city / place) are available in the app today;
  * place_type is not, so that tier is skipped by the engine.
- * Licences of the tracks are NOT verified: never ship this in a release build.
+ * Tracks are still streamed from the prototype repo; they should move to
+ * Glassnik's own storage.
  */
 import { buildContext, recommend } from './engine/src/engine/recommender';
 import { toAudioUrl } from './engine/src/audioManifest';

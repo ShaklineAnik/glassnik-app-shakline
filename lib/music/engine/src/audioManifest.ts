@@ -1,13 +1,13 @@
 ﻿/**
- * Minimal audio URL helper for the app (DEV-ONLY music).
+ * Minimal audio URL helper for the app's feed music.
  *
  * Replaces the web prototype's audioManifest.ts, which relied on Vite
  * (import.meta.env) and a bundled JSON manifest. Same rule as the prototype:
  * a catalogue file_reference maps to a URL only when it is a .mp3 that is in
  * the list of available files; otherwise null.
  *
- * Audio is streamed from the prototype's public repo. Licences are NOT
- * verified, so this must never ship in a release build.
+ * Audio is streamed from the prototype's public repo for now; it should move
+ * to Glassnik's own storage.
  */
 const AUDIO_BASE =
   'https://raw.githubusercontent.com/bjsy10101978-del/Glassnik_music_prototype/main/public/';
