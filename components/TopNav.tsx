@@ -133,16 +133,18 @@ export function TopNav() {
             <Pressable hitSlop={8}>
               <Feather name="search" size={18} color="rgba(255,255,255,0.85)" />
             </Pressable>
-            <Pressable style={styles.loginBtn} onPress={() => router.push('/auth/login' as any)}>
-              <Text style={styles.loginText}>Log In</Text>
-            </Pressable>
+            {!user && (
+              <Pressable style={styles.loginBtn} onPress={() => router.push('/auth/login' as any)}>
+                <Text style={styles.loginText}>Log In</Text>
+              </Pressable>
+            )}
           </View>
         </View>
       </View>
     );
   }
 
-  // ── Mobile — logo, Log In, Search, hamburger; hamburger opens a
+  // ── Mobile — logo, Log In (signed-out only), Search, hamburger; hamburger opens a
   //     full-screen overlay containing every nav link in one place. ────────
   return (
     <View style={[styles.wrap, { paddingTop: topPad }]}>
@@ -157,9 +159,11 @@ export function TopNav() {
         </Pressable>
 
         <View style={styles.mobileRightActions}>
-          <Pressable style={styles.mobileLoginBtn} onPress={() => router.push('/auth/login' as any)}>
-            <Text style={styles.loginText}>Log In</Text>
-          </Pressable>
+          {!user && (
+            <Pressable style={styles.mobileLoginBtn} onPress={() => router.push('/auth/login' as any)}>
+              <Text style={styles.loginText}>Log In</Text>
+            </Pressable>
+          )}
           <Pressable hitSlop={8}>
             <Feather name="search" size={20} color="rgba(255,255,255,0.85)" />
           </Pressable>
