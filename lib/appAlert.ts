@@ -9,7 +9,14 @@ import { Alert, AlertButton, Platform } from 'react-native';
 // Without a 'cancel' style, two buttons follow the native order: first = cancel.
 export function appAlert(title: string, message?: string, buttons?: AlertButton[]): void {
   if (Platform.OS !== 'web') {
-    Alert.alert(title, message, buttons);
+    // Android: the back button or a tap outside closes the dialog (it counts
+    // as Cancel). Android also shows at most three buttons, so a menu must
+    // never rely on a hidden Cancel to be closable.
+    const cancelBtn = buttons?.find((b) => b.style === 'cancel');
+    Alert.alert(title, message, buttons, {
+      cancelable: true,
+      onDismiss: () => cancelBtn?.onPress?.(),
+    });
     return;
   }
   const text = message ? `${title}\n\n${message}` : title;

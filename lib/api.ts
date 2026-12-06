@@ -94,6 +94,7 @@ export const mobileApi = {
   title: string,
   fileSize: number,
   description?: string,
+  locationName?: string,
 ) =>
   request<{ id: number; uploadUrl: string }>(
     '/videos/request-upload',
@@ -103,6 +104,7 @@ export const mobileApi = {
   title,
   fileSize,
   description,
+  locationName,
   source: 'MOBILE',
 }),
     },
@@ -202,6 +204,16 @@ export const videoApi = {
 
   deleteVideo: (id: number) =>
     request<{ success: boolean }>(`/videos/${id}`, { method: 'DELETE' }),
+
+  /** Owner-only edit. Field names match the backend UpdateVideoDto. */
+  updateVideo: (
+    id: number,
+    data: { title?: string; description?: string; locationName?: string; categoryIds?: number[] },
+  ) =>
+    request<any>(`/videos/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
 
   getComments: (videoId: string | number, page = 1, limit = 50) =>
     request<any>(`/videos/${videoId}/comments?page=${page}&limit=${limit}`),

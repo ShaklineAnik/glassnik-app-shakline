@@ -55,12 +55,34 @@ const EDIT_CATEGORIES = [
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   published: { label: 'Published', color: '#22c55e', bg: 'rgba(34,197,94,0.12)' },
+  rejected:  { label: 'Not approved', color: '#ef4444', bg: 'rgba(239,68,68,0.12)' },
   ready:     { label: 'Ready',     color: '#22c55e', bg: 'rgba(34,197,94,0.12)' },
   live:      { label: 'Live',      color: '#FE2C55', bg: 'rgba(254,44,85,0.12)' },
   processing:{ label: 'Processing',color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
   pending:   { label: 'Pending Review', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
   failed:    { label: 'Failed',    color: '#ef4444', bg: 'rgba(239,68,68,0.12)' },
 };
+
+// The backend keeps every uploaded video at status READY; whether it is live
+// is in moderationStatus. Turn that into the status shown in the list.
+function displayStatus(video: any): string | null {
+  const mod = String(video?.moderationStatus ?? '').toUpperCase();
+  if (mod === 'APPROVED') return 'published';
+  if (mod === 'REJECTED') return 'rejected';
+  if (mod === 'SUBMITTED' || mod === 'PENDING' || mod === 'IN_REVIEW') return 'pending';
+  return video?.status ?? null;
+}
+
+// "Place / Tour / Transport / Walk" is stored as the title; the location as
+// locationName, or as a linked place (name, city, country) on older videos.
+function locationLine(video: any): string | null {
+  if (typeof video?.locationName === 'string' && video.locationName.trim()) {
+    return video.locationName.trim();
+  }
+  const p = video?.place && typeof video.place === 'object' ? video.place : null;
+  const parts = [p?.city, p?.country].filter(Boolean);
+  return parts.length ? parts.join(', ') : null;
+}
 
 function getStatusConfig(status?: string | null) {
   if (!status) return { label: 'Unknown', color: 'rgba(255,255,255,0.4)', bg: 'rgba(255,255,255,0.06)' };
@@ -129,12 +151,10 @@ export default function MyVideosScreen() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [uploadingThumbId, setUploadingThumbId] = useState<number | null>(null);
 
-  // ── Edit panel (Title/Description/Location/Category) for pending videos ──
+  // ── Edit panel (Place / Tour / Transport / Walk and Location), any status ──
   const [editingVideo, setEditingVideo] = useState<VideoItem | null>(null);
   const [editTitle, setEditTitle] = useState('');
-  const [editDescription, setEditDescription] = useState('');
   const [editLocation, setEditLocation] = useState('');
-  const [editCategory, setEditCategory] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
   const { data: rawData, isLoading, isError, refetch, isFetching } = useQuery({
@@ -227,9 +247,7 @@ export default function MyVideosScreen() {
 
   function openEditPanel(video: VideoItem) {
     setEditTitle(video.title ?? '');
-    setEditDescription((video as any).description ?? '');
-    setEditLocation((video as any).place ?? (video as any).location ?? '');
-    setEditCategory((video as any).category ?? null);
+    setEditLocation(locationLine(video) ?? '');
     setEditingVideo(video);
   }
 
@@ -239,27 +257,25 @@ export default function MyVideosScreen() {
 
   async function handleSaveEdit() {
     if (!editingVideo || savingEdit) return;
+    const newTitle = editTitle.trim();
+    const newLocation = editLocation.trim();
+    if (!newTitle || !newLocation) {
+      appAlert('Details required', 'Please fill in Place / Tour / Transport / Walk and Location.');
+      return;
+    }
     setSavingEdit(true);
     try {
-      // NOTE: mirrors the existing thumbnail PATCH call above. Not yet
-      // confirmed the backend accepts these specific fields — same caveat
-      // as Location/Category on the Upload form.
-      const patchRes = await fetch(`${API_BASE}/videos/${editingVideo.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          title: editTitle.trim(),
-          description: editDescription.trim(),
-          location: editLocation.trim(),
-          category: editCategory,
-        }),
+      // Category editing comes later: the backend needs category IDs and has
+      // no endpoint that lists them yet.
+      await videoApi.updateVideo(editingVideo.id, {
+        title: newTitle,
+        locationName: newLocation,
       });
-      if (!patchRes.ok) throw new Error('Failed to save changes');
 
       queryClient.setQueryData(['my-videos', user?.id], (old: any) => {
         const patch = (v: VideoItem) =>
           v.id === editingVideo.id
-            ? { ...v, title: editTitle.trim(), description: editDescription.trim() }
+            ? { ...v, title: newTitle, locationName: newLocation }
             : v;
         if (Array.isArray(old)) return old.map(patch);
         if (old?.data) return { ...old, data: old.data.map(patch) };
@@ -268,6 +284,8 @@ export default function MyVideosScreen() {
 
       appAlert('Saved', 'Your changes have been saved.');
       setEditingVideo(null);
+      // Feed and Explore show the new details on their next load.
+      queryClient.invalidateQueries({ queryKey: ['explore'] });
     } catch (e: any) {
       appAlert('Could not save', e?.message ?? 'Please try again.');
     } finally {
@@ -276,8 +294,8 @@ export default function MyVideosScreen() {
   }
 
   function showStatusDetail(video: VideoItem) {
-    const sc = getStatusConfig(video.status);
-    const pending = isPendingStatus(video.status);
+    const sc = getStatusConfig(displayStatus(video));
+    const pending = isPendingStatus(displayStatus(video));
     appAlert(
       sc.label,
       pending
@@ -288,14 +306,12 @@ export default function MyVideosScreen() {
   }
 
   function showVideoOptions(video: VideoItem) {
-    const pending = isPendingStatus(video.status);
+    // Android dialogs show at most three buttons, so the menu keeps only
+    // Edit, Delete and Cancel. Status: tap the status badge.
+    // Thumbnail: tap the thumbnail.
     const options: any[] = [];
 
-    if (pending) {
-      options.push({ text: 'Edit', onPress: () => openEditPanel(video) });
-    }
-    options.push({ text: 'View Status', onPress: () => showStatusDetail(video) });
-    options.push({ text: 'Change thumbnail', onPress: () => handleChangeThumbnail(video) });
+    options.push({ text: 'Edit', onPress: () => openEditPanel(video) });
     options.push({ text: 'Delete', style: 'destructive', onPress: () => confirmDelete(video) });
     options.push({ text: 'Cancel', style: 'cancel' });
 
@@ -303,8 +319,9 @@ export default function MyVideosScreen() {
   }
 
   const renderItem = useCallback(({ item }: { item: VideoItem }) => {
-    const sc = getStatusConfig(item.status);
-    const pending = isPendingStatus(item.status);
+    const sc = getStatusConfig(displayStatus(item));
+    const pending = isPendingStatus(displayStatus(item));
+    const where = locationLine(item);
     const isDeleting = deletingId === item.id;
     const isUploadingThumb = uploadingThumbId === item.id;
 
@@ -355,10 +372,20 @@ export default function MyVideosScreen() {
           {/* Info */}
           <View style={styles.info}>
             <Text style={styles.title} numberOfLines={1}>{item.title ?? 'Untitled'}</Text>
+            {where ? (
+              <View style={styles.locationRow}>
+                <Feather name="map-pin" size={11} color="rgba(255,255,255,0.5)" />
+                <Text style={styles.locationText} numberOfLines={1}>{where}</Text>
+              </View>
+            ) : null}
 
-            <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
+            <Pressable
+              onPress={() => showStatusDetail(item)}
+              hitSlop={6}
+              style={[styles.statusBadge, { backgroundColor: sc.bg }]}
+            >
               <Text style={[styles.statusText, { color: sc.color }]}>{sc.label}</Text>
-            </View>
+            </Pressable>
 
             {pending ? (
               <Text style={styles.submittedText}>Submitted: {timeAgo(item.createdAt)} ago</Text>
@@ -422,58 +449,27 @@ export default function MyVideosScreen() {
 
         <ScrollView contentContainerStyle={styles.editScroll} keyboardShouldPersistTaps="handled">
           <View style={styles.editField}>
-            <Text style={styles.editFieldLabel}>Title</Text>
+            <Text style={styles.editFieldLabel}>Place / Tour / Transport / Walk</Text>
             <TextInput
               style={styles.editInput}
               value={editTitle}
               onChangeText={setEditTitle}
-              placeholder="Give your video a title…"
+              placeholder="e.g. Rundle Mall, Kuala Lumpur City Bus Tour"
               placeholderTextColor="rgba(255,255,255,0.3)"
+              maxLength={120}
             />
           </View>
 
           <View style={styles.editField}>
-            <Text style={styles.editFieldLabel}>Description</Text>
-            <TextInput
-              style={[styles.editInput, styles.editTextarea]}
-              value={editDescription}
-              onChangeText={setEditDescription}
-              placeholder="Describe what's in this video…"
-              placeholderTextColor="rgba(255,255,255,0.3)"
-              multiline
-              numberOfLines={3}
-            />
-          </View>
-
-          <View style={styles.editField}>
-            <Text style={styles.editFieldLabel}>Location</Text>
+            <Text style={styles.editFieldLabel}>Location (City / State / Region, Country)</Text>
             <TextInput
               style={styles.editInput}
               value={editLocation}
               onChangeText={setEditLocation}
-              placeholder="Where was this filmed?"
+              placeholder="e.g. Kuala Lumpur, Malaysia"
               placeholderTextColor="rgba(255,255,255,0.3)"
+              maxLength={100}
             />
-          </View>
-
-          <View style={styles.editField}>
-            <Text style={styles.editFieldLabel}>Category</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.editCategoryRow}>
-              {EDIT_CATEGORIES.map((cat) => {
-                const isActive = editCategory === cat;
-                return (
-                  <Pressable
-                    key={cat}
-                    onPress={() => setEditCategory(cat)}
-                    style={[styles.editCategoryPill, isActive && styles.editCategoryPillActive]}
-                  >
-                    <Text style={[styles.editCategoryPillText, isActive && styles.editCategoryPillTextActive]}>
-                      {cat}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
           </View>
 
           <View style={styles.editActionRow}>
@@ -616,6 +612,8 @@ const styles = StyleSheet.create({
 
   info: { flex: 1, gap: 6 },
   title: { color: '#fff', fontSize: 14, fontFamily: 'Inter_600SemiBold' },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  locationText: { flex: 1, color: 'rgba(255,255,255,0.6)', fontSize: 12, fontFamily: 'Inter_400Regular' },
 
   statusBadge: {
     alignSelf: 'flex-start',
