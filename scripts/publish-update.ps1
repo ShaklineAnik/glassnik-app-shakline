@@ -20,7 +20,9 @@ $env:EXPO_PUBLIC_API_URL = 'https://glassnik-backend-vub3pcnoma-ts.a.run.app'
 $channels = if ($Channel -eq 'all') { @('preview', 'production') } else { @($Channel) }
 foreach ($c in $channels) {
   Write-Host "Publishing to channel '$c' ..."
-  npx eas-cli update --channel $c --message $Message --non-interactive
+  # --environment loads any EAS environment variables for the same name
+  # (preview / production); the CLI lists them in its output.
+  npx eas-cli update --channel $c --environment $c --message $Message --non-interactive
   if ($LASTEXITCODE -ne 0) { throw "eas update failed for channel $c" }
 }
 
