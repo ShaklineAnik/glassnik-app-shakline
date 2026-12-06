@@ -22,7 +22,7 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useAuth } from '@/context/AuthContext';
 import { userApi, videoApi } from '@/lib/api';
-import { isCapabilityUsable } from '@/lib/capabilities';
+import { hasCapability, isCapabilityUsable } from '@/lib/capabilities';
 import type { VideoItem } from '@/types';
 
 type GridTab = 'videos' | 'liked';
@@ -101,6 +101,9 @@ export default function ProfileScreen() {
     enabled: !!user,
     retry: false,
   });
+  // Upload is only reachable from here on phones (the web has it in the
+  // side menu), so creators get an Upload button on their profile.
+  const canUpload = hasCapability(capabilities, 'mobile.creator');
 
   const { data: rawVideos, isLoading: videosLoading } = useQuery({
     queryKey: ['user-videos', user?.id],
@@ -349,6 +352,16 @@ const videos = allVideos.filter((v) => {
                     <Feather name="film" size={16} color="#fff" />
                     <Text style={styles.myVideosBtnText}>Videos</Text>
                   </Pressable>
+                  {canUpload && (
+                    <Pressable
+                      style={styles.myVideosBtn}
+                      onPress={() => router.push('/(tabs)/upload' as any)}
+                      accessibilityLabel="Upload an Experience"
+                    >
+                      <Feather name="plus-square" size={16} color="#fff" />
+                      <Text style={styles.myVideosBtnText}>Upload</Text>
+                    </Pressable>
+                  )}
                 </View>
 
                 {/* Capability badges — always shows "Videographer" rather than
@@ -499,7 +512,20 @@ const videos = allVideos.filter((v) => {
                 ) : (
                   <>
                     <Text style={styles.gridEmptyText}>No Experiences yet</Text>
-                    <Text style={styles.gridEmptySub}>Tap Upload to add your first Experience.</Text>
+                    {canUpload ? (
+                      <>
+                        <Text style={styles.gridEmptySub}>Tap Upload to add your first Experience.</Text>
+                        <Pressable
+                          style={styles.emptyUploadBtn}
+                          onPress={() => router.push('/(tabs)/upload' as any)}
+                        >
+                          <Feather name="plus-square" size={16} color="#000" />
+                          <Text style={styles.emptyUploadText}>Upload</Text>
+                        </Pressable>
+                      </>
+                    ) : (
+                      <Text style={styles.gridEmptySub}>Your Experiences will appear here.</Text>
+                    )}
                   </>
                 )}
               </View>
@@ -821,4 +847,15 @@ const styles = StyleSheet.create({
   gridEmpty: { height: 220, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 32 },
   gridEmptyText: { color: 'rgba(255,255,255,0.35)', fontSize: 15, fontFamily: 'Inter_500Medium', textAlign: 'center' },
   gridEmptySub: { color: 'rgba(255,255,255,0.2)', fontSize: 13, fontFamily: 'Inter_400Regular', textAlign: 'center' },
+  emptyUploadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 6,
+    paddingHorizontal: 18,
+    height: 38,
+    borderRadius: 8,
+    backgroundColor: '#fff',
+  },
+  emptyUploadText: { color: '#000', fontSize: 14, fontFamily: 'Inter_600SemiBold' },
 });
