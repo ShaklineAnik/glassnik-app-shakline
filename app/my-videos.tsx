@@ -22,6 +22,7 @@ import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/context/AuthContext';
 import { videoApi } from '@/lib/api';
+import { categoryIdFor, categoryNameFor, useBackendCategories } from '@/lib/categories';
 import type { VideoItem } from '@/types';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.glassnik.com';
@@ -151,11 +152,24 @@ export default function MyVideosScreen() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [uploadingThumbId, setUploadingThumbId] = useState<number | null>(null);
 
-  // ── Edit panel (Place / Tour / Transport / Walk and Location), any status ──
+  // ── Edit panel (Place / Tour / Transport / Walk, Location, Category), any status ──
   const [editingVideo, setEditingVideo] = useState<VideoItem | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editLocation, setEditLocation] = useState('');
+  const [editCategory, setEditCategory] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const { data: backendCategories } = useBackendCategories();
+
+  // The video list returns category links as { categoryId }; the feed returns
+  // full categories { id, name }. Accept both.
+  function currentCategoryName(video: any): string | null {
+    const first = Array.isArray(video?.categories) ? video.categories[0] : null;
+    if (!first) return null;
+    if (typeof first.name === 'string') return first.name;
+    const name = categoryNameFor(backendCategories, first.categoryId ?? first.id);
+    // Show it with the app's own spelling of the same category.
+    return EDIT_CATEGORIES.find((c) => categoryIdFor(backendCategories, c) === (first.categoryId ?? first.id)) ?? name;
+  }
 
   const { data: rawData, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['my-videos', user?.id],
@@ -248,6 +262,7 @@ export default function MyVideosScreen() {
   function openEditPanel(video: VideoItem) {
     setEditTitle(video.title ?? '');
     setEditLocation(locationLine(video) ?? '');
+    setEditCategory(currentCategoryName(video));
     setEditingVideo(video);
   }
 
@@ -263,19 +278,28 @@ export default function MyVideosScreen() {
       appAlert('Details required', 'Please fill in Place / Tour / Transport / Walk and Location.');
       return;
     }
+    const categoryId = categoryIdFor(backendCategories, editCategory);
+    if (editCategory && categoryId == null) {
+      appAlert('Category not available', `"${editCategory}" could not be matched to a Glassnik category. Please try again later.`);
+      return;
+    }
     setSavingEdit(true);
     try {
-      // Category editing comes later: the backend needs category IDs and has
-      // no endpoint that lists them yet.
       await videoApi.updateVideo(editingVideo.id, {
         title: newTitle,
         locationName: newLocation,
+        ...(categoryId != null ? { categoryIds: [categoryId] } : {}),
       });
 
       queryClient.setQueryData(['my-videos', user?.id], (old: any) => {
         const patch = (v: VideoItem) =>
           v.id === editingVideo.id
-            ? { ...v, title: newTitle, locationName: newLocation }
+            ? {
+                ...v,
+                title: newTitle,
+                locationName: newLocation,
+                ...(categoryId != null ? { categories: [{ categoryId }] } : {}),
+              }
             : v;
         if (Array.isArray(old)) return old.map(patch);
         if (old?.data) return { ...old, data: old.data.map(patch) };
@@ -322,6 +346,7 @@ export default function MyVideosScreen() {
     const sc = getStatusConfig(displayStatus(item));
     const pending = isPendingStatus(displayStatus(item));
     const where = locationLine(item);
+    const categoryName = currentCategoryName(item);
     const isDeleting = deletingId === item.id;
     const isUploadingThumb = uploadingThumbId === item.id;
 
@@ -378,6 +403,12 @@ export default function MyVideosScreen() {
                 <Text style={styles.locationText} numberOfLines={1}>{where}</Text>
               </View>
             ) : null}
+            {categoryName ? (
+              <View style={styles.locationRow}>
+                <Feather name="tag" size={11} color="rgba(255,255,255,0.5)" />
+                <Text style={styles.locationText} numberOfLines={1}>{categoryName}</Text>
+              </View>
+            ) : null}
 
             <Pressable
               onPress={() => showStatusDetail(item)}
@@ -430,7 +461,7 @@ export default function MyVideosScreen() {
         )}
       </View>
     );
-  }, [deletingId, uploadingThumbId]);
+  }, [deletingId, uploadingThumbId, backendCategories]);
 
   const topPad = Platform.OS === 'web' ? 8 : insets.top + 12;
 
@@ -470,6 +501,26 @@ export default function MyVideosScreen() {
               placeholderTextColor="rgba(255,255,255,0.3)"
               maxLength={100}
             />
+          </View>
+
+          <View style={styles.editField}>
+            <Text style={styles.editFieldLabel}>Category</Text>
+            <View style={styles.editCategoryWrap}>
+              {EDIT_CATEGORIES.map((cat) => {
+                const isActive = editCategory === cat;
+                return (
+                  <Pressable
+                    key={cat}
+                    onPress={() => setEditCategory(cat)}
+                    style={[styles.editCategoryPill, isActive && styles.editCategoryPillActive]}
+                  >
+                    <Text style={[styles.editCategoryPillText, isActive && styles.editCategoryPillTextActive]}>
+                      {cat}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
 
           <View style={styles.editActionRow}>
@@ -663,6 +714,7 @@ const styles = StyleSheet.create({
   },
   editTextarea: { height: 84, paddingTop: 12, textAlignVertical: 'top' },
   editCategoryRow: { gap: 8, paddingRight: 4 },
+  editCategoryWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   editCategoryPill: {
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 18,

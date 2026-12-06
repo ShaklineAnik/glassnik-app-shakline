@@ -25,6 +25,7 @@ import { useColors } from '@/hooks/useColors';
 import { useAuth } from '@/context/AuthContext';
 import { mobileApi, userApi, videoApi } from '@/lib/api';
 import { hasCapability } from '@/lib/capabilities';
+import { categoryIdFor, useBackendCategories } from '@/lib/categories';
 import { useUploadGuard } from '@/context/UploadGuardContext';
 import AiEditPanel from '@/components/AiEditPanel';
 
@@ -64,6 +65,7 @@ export default function UploadScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { data: backendCategories } = useBackendCategories();
   const router = useRouter();
 
   const [pickedUri, setPickedUri] = useState<string | null>(null);
@@ -279,15 +281,16 @@ export default function UploadScreen() {
 
     try {
       // Create the backend video record and obtain a fresh GCS signed URL.
-      // The location goes in as locationName ("City, State, Country").
-      // Category is not sent yet: the backend needs category IDs and has no
-      // endpoint that lists them (requested). Description was removed from the
-      // MVP form, so it stays undefined.
+      // The location goes in as locationName ("City, State, Country") and the
+      // category as its backend ID (from GET /mobile/categories). Description
+      // was removed from the MVP form, so it stays undefined.
+      const categoryId = categoryIdFor(backendCategories, category);
       const slot = await mobileApi.requestUpload(
         uploadTitle.trim(),
         fileSize,
         undefined,
         location.trim() || undefined,
+        categoryId != null ? [categoryId] : undefined,
       );
 
       const uploadUrl = slot.uploadUrl;

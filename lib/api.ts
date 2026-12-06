@@ -89,12 +89,17 @@ export const mobileApi = {
   getFeed: (page = 1, limit = 20) =>
     request<any[]>(`/mobile/feed?page=${page}&limit=${limit}`),
 
+  /** Active categories with their IDs (upload and edit send categoryIds). */
+  getCategories: () =>
+    request<{ id: number; name: string; slug: string }[]>('/mobile/categories'),
+
  /** Request a Google Cloud Storage signed upload URL from the backend. */
   requestUpload: (
   title: string,
   fileSize: number,
   description?: string,
   locationName?: string,
+  categoryIds?: number[],
 ) =>
   request<{ id: number; uploadUrl: string }>(
     '/videos/request-upload',
@@ -105,6 +110,7 @@ export const mobileApi = {
   fileSize,
   description,
   locationName,
+  categoryIds,
   source: 'MOBILE',
 }),
     },
