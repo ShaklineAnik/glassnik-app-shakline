@@ -4,6 +4,12 @@
     "slug": "glassnik",
     "owner": "glassnik",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/dad91c26-99c8-4b12-b354-634e954427b4"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon-glassnik.png",
     "scheme": "glassnik",

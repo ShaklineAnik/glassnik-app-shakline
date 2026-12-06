@@ -16,6 +16,7 @@
       }
     },
     "preview": {
+      "channel": "preview",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://glassnik-backend-vub3pcnoma-ts.a.run.app"
       },
@@ -28,6 +29,7 @@
       }
     },
     "production": {
+      "channel": "production",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://glassnik-backend-vub3pcnoma-ts.a.run.app"
       },
@@ -42,8 +44,7 @@
   },
   "submit": {
     "production": {
-      "ios": {
-      },
+      "ios": {},
       "android": {
         "serviceAccountKeyPath": "./google-services.json",
         "track": "internal"
