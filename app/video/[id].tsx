@@ -20,8 +20,9 @@ import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { useEvent } from 'expo';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useColors } from '@/hooks/useColors';
+import { useAuth } from '@/context/AuthContext';
 import { videoApi } from '@/lib/api';
 import type { VideoAsset } from '@/types';
 
@@ -31,6 +32,9 @@ export default function VideoScreen() {
   const { id, data } = useLocalSearchParams<{ id?: string; data?: string }>();
 
   const { isMuted } = useMute();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [deleting, setDeleting] = useState(false);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -87,6 +91,44 @@ export default function VideoScreen() {
   }
 
   const displayName = video.owner?.displayName ?? 'Unknown Videographer';
+  const ownerId = video.owner?.id ?? (video as any).ownerId ?? null;
+  const isOwner = user?.id != null && ownerId != null && Number(ownerId) === Number(user.id);
+
+  // Owner menu: edit (opens the edit form in My Videos) or delete.
+  function showOwnerMenu() {
+    appAlert(video?.title ?? 'Your video', undefined, [
+      {
+        text: 'Edit',
+        onPress: () => router.push({ pathname: '/my-videos' as any, params: { editId: String(video?.id) } }),
+      },
+      { text: 'Delete', style: 'destructive', onPress: confirmDelete },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
+  function confirmDelete() {
+    appAlert('Delete video', `Delete "${video?.title ?? 'this video'}"? This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          if (!video) return;
+          setDeleting(true);
+          try {
+            await videoApi.deleteVideo(Number(video.id));
+            queryClient.invalidateQueries({ queryKey: ['my-videos'] });
+            queryClient.invalidateQueries({ queryKey: ['explore'] });
+            router.back();
+          } catch (e: any) {
+            appAlert('Delete failed', e?.message ?? 'Could not delete video.');
+          } finally {
+            setDeleting(false);
+          }
+        },
+      },
+    ]);
+  }
   const timeAgo = formatTimeAgo(video.createdAt);
 
   function handleLike() {
@@ -132,7 +174,23 @@ export default function VideoScreen() {
         <Text style={[styles.headerLabel, { color: colors.foreground }]} numberOfLines={1}>
           @{video.owner?.username ?? (video.owner?.displayName ?? 'videographer').toLowerCase().replace(/\s+/g, '')}
         </Text>
-        <View style={{ width: 36 }} />
+        {isOwner ? (
+          <Pressable
+            onPress={showOwnerMenu}
+            disabled={deleting}
+            style={styles.backBtn}
+            hitSlop={8}
+            accessibilityLabel="Edit or delete this video"
+          >
+            {deleting ? (
+              <ActivityIndicator size="small" color={colors.foreground} />
+            ) : (
+              <Feather name="more-vertical" size={22} color={colors.foreground} />
+            )}
+          </Pressable>
+        ) : (
+          <View style={{ width: 36 }} />
+        )}
       </View>
 
       <ScrollView

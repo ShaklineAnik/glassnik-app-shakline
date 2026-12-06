@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/context/AuthContext';
@@ -146,6 +146,9 @@ async function uploadThumbnail(
 
 export default function MyVideosScreen() {
   const router = useRouter();
+  // Set when the video page's Edit opens this screen for one video.
+  const { editId } = useLocalSearchParams<{ editId?: string }>();
+  const openedEditRef = React.useRef<string | null>(null);
   const insets = useSafeAreaInsets();
   const { user, token } = useAuth();
   const queryClient = useQueryClient();
@@ -181,6 +184,15 @@ export default function MyVideosScreen() {
   const videos: VideoItem[] = Array.isArray(rawData)
     ? rawData
     : ((rawData as any)?.data ?? (rawData as any)?.videos ?? []);
+
+  React.useEffect(() => {
+    if (!editId || openedEditRef.current === editId || videos.length === 0) return;
+    const target = videos.find((v) => String(v.id) === String(editId));
+    if (target) {
+      openedEditRef.current = editId;
+      openEditPanel(target);
+    }
+  }, [editId, videos.length]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => videoApi.deleteVideo(id),
