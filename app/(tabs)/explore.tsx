@@ -96,7 +96,7 @@ export default function ExploreScreen() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isMobile = width < MOBILE_BREAKPOINT;
-  const params = useLocalSearchParams<{ discovery?: string }>();
+  const params = useLocalSearchParams<{ discovery?: string; category?: string; q?: string; t?: string }>();
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [activeDiscoveryTab, setActiveDiscoveryTab] = useState<DiscoveryTab>('Explore');
@@ -111,6 +111,25 @@ export default function ExploreScreen() {
       setActiveDiscoveryTab('Explore');
     }
   }, [params.discovery]);
+
+  // Links from a video: a category opens Explore with that category selected,
+  // a place / location opens Explore searching that destination. The link
+  // always sends both values (one empty) plus a timestamp, so an old value
+  // left over from an earlier link never wins and the same link works twice.
+  useEffect(() => {
+    const cat = typeof params.category === 'string' ? params.category.trim() : '';
+    const q = typeof params.q === 'string' ? params.q.trim() : '';
+    if (cat) {
+      const match = CATEGORIES.find((c) => c.toLowerCase() === cat.toLowerCase());
+      setActiveDiscoveryTab('Explore');
+      setQuery('');
+      setActiveCategory(match ?? cat);
+    } else if (q) {
+      setActiveDiscoveryTab('Explore');
+      setActiveCategory('All');
+      setQuery(q);
+    }
+  }, [params.category, params.q, params.t]);
 
   const { data: apiVideos, isLoading } = useQuery<VideoAsset[]>({
     queryKey: ['explore'],
@@ -134,7 +153,8 @@ export default function ExploreScreen() {
     let result = allVideos;
 
     if (activeCategory !== 'All') {
-      result = result.filter((v) => v.category === activeCategory);
+      const active = activeCategory.toLowerCase();
+      result = result.filter((v) => (v.category ?? '').toLowerCase() === active);
     }
 
     if (!query.trim()) return result;
@@ -708,9 +728,6 @@ export function VideoGridCell({
           <>
             <View style={styles.cellTopRowDesktop}>
               <Text style={styles.cellUsername} numberOfLines={1}>@{video.creator.username}</Text>
-              <View style={styles.cellMiniTabs}>
-                <Text style={styles.cellMiniTabActive}>For You</Text>
-              </View>
             </View>
             {video.category ? (
               <View style={styles.cellTagDesktop}>

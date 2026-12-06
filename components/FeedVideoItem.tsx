@@ -282,14 +282,20 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
     }
   }
 
-  // Category tap → jumps to Explore with that category pre-selected, per
-  // Steve's spec ("Category can connect to the category filtering we're
-  // already implementing"). Place/Destination stay non-interactive —
-  // explicitly called out as a later development stage.
+  // Category tap → Explore with that category selected.
   function handleCategoryPress() {
     if (!video.category) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    router.push({ pathname: '/(tabs)/explore', params: { category: video.category } } as any);
+    router.push({ pathname: '/(tabs)/explore', params: { category: video.category, q: '', t: String(Date.now()) } } as any);
+  }
+
+  // Place / location tap → Explore searching that destination (same key the
+  // destination chips use: city first, then country, then place).
+  const destinationQuery = video.city || video.country || video.place || null;
+  function handleLocationPress() {
+    if (!destinationQuery) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    router.push({ pathname: '/(tabs)/explore', params: { q: destinationQuery, category: '', t: String(Date.now()) } } as any);
   }
 
   const ITEM_HEIGHT = height;
@@ -348,17 +354,20 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
           <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
           </View>
-          {!isOwnVideo && (
-            <View style={styles.creatorRow}>
-              <Pressable disabled={video.creatorId == null || video.id.startsWith('sv-')} onPress={() => router.push(`/user/${video.creatorId}` as any)} hitSlop={8}><Text style={styles.creatorName}>@{video.creator.username}</Text></Pressable>
-            </View>
-          )}
-
-          {metaLine ? (
+          {/* The creator's name is shown once, in the top bar of the feed. */}
+          {metaLine || video.category ? (
             <View style={styles.metaRow}>
-              <Text style={styles.metaText} numberOfLines={1}>
-                {metaLine}
-              </Text>
+              <Pressable
+                style={styles.metaPress}
+                onPress={handleLocationPress}
+                disabled={!destinationQuery}
+                hitSlop={6}
+                accessibilityLabel={destinationQuery ? `Explore ${destinationQuery}` : undefined}
+              >
+                <Text style={styles.metaText} numberOfLines={1}>
+                  {metaLine}
+                </Text>
+              </Pressable>
               {video.category ? (
                 <Pressable style={styles.categoryPill} onPress={handleCategoryPress}>
                   <Text style={styles.categoryText}>{video.category.toUpperCase()}</Text>
@@ -569,8 +578,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  metaText: {
+  metaPress: {
     flex: 1,
+  },
+  metaText: {
     color: 'rgba(255,255,255,0.9)',
     fontSize: 13,
     fontFamily: 'Inter_400Regular',

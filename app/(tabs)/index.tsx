@@ -25,7 +25,6 @@ import { useMute } from '@/context/MuteContext';
 import { useAuth } from '@/context/AuthContext';
 import type { VideoAsset } from '@/types';
 
-type ActiveTab = 'foryou' | 'following';
 
 const FIRST_TIME_INTRO_KEY = 'glassnik:seenForYouIntro';
 
@@ -76,7 +75,6 @@ export default function FeedScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<ActiveTab>('foryou');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
   const { isMuted, toggleMute } = useMute();
@@ -173,7 +171,7 @@ export default function FeedScreen() {
         initialNumToRender={2}
       />
 
-      {/* ── Top overlay: For You | Following + icons ── */}
+      {/* ── Top overlay: creator handle + icons ── */}
       <View style={[styles.topBar, { paddingTop: topInset + (Platform.OS === 'web' ? 8 : 12), pointerEvents: 'box-none' }]}>
         <View style={[styles.topLeft, { pointerEvents: 'box-none' }]}>
           {allVideos[currentIndex]?.creator?.username &&
@@ -209,15 +207,6 @@ export default function FeedScreen() {
           </Pressable>
           <Pressable onPress={toggleMute} hitSlop={8} accessibilityLabel="Mute">
             <Feather name={isMuted ? 'volume-x' : 'volume-2'} size={22} color="#fff" />
-          </Pressable>
-        </View>
-        {/* Tab switcher */}
-        <View style={styles.tabSwitcher}>
-          <Pressable onPress={() => setActiveTab('foryou')}>
-            <Text style={[styles.tabText, activeTab === 'foryou' && styles.tabTextActive]}>
-              For You
-            </Text>
-            {activeTab === 'foryou' && <View style={styles.tabUnderline} />}
           </Pressable>
         </View>
 
