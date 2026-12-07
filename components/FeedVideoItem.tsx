@@ -16,6 +16,7 @@ import {
 const useNativeDriver = Platform.OS !== 'web';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -323,22 +324,32 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
     openFeed(router, { type: 'category', value: video.category, label: video.category });
   }
 
-  // Place / location tap → the same viewer showing only that location
-  // (city, else country), or that place when there is no location.
+  // Location tap → the same viewer showing only that location (city,
+  // else country).
   const locationFilter = locationFilterFor(video);
-  const destinationQuery = locationFilter?.label ?? video.place ?? null;
   function handleLocationPress() {
-    const f = locationFilter ?? (video.place ? { type: 'place' as const, value: video.place, label: video.place } : null);
-    if (!f) return;
+    if (!locationFilter) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    openFeed(router, f);
+    openFeed(router, locationFilter);
+  }
+
+  // The place / tour / transport line is the linked place's name, else the
+  // title the videographer entered on upload.
+  const placeName = (video.place || video.description || '').trim() || null;
+  const locationText = [video.city, video.country].filter(Boolean).join(', ') || null;
+  function handlePlacePress() {
+    if (!placeName) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    // A linked place is matched by its name; without one, the location
+    // feed is the closest match.
+    if (video.place) {
+      openFeed(router, { type: 'place', value: video.place, label: video.place });
+    } else if (locationFilter) {
+      openFeed(router, locationFilter);
+    }
   }
 
   const ITEM_HEIGHT = height;
-
-  const placeTourTransport = video.description || null;
-  const locationText = [video.place, video.city, video.country].filter(Boolean).join(', ') || null;
-  const metaLine = [placeTourTransport, locationText].filter(Boolean).join(' • ');
 
     return (
       <View style={[styles.container, { width, height: ITEM_HEIGHT }]}>
@@ -387,69 +398,76 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
       </Animated.View>
 
       {controlsVisible && (
-        <View style={[styles.bottomBox, { paddingBottom: 14 + insets.bottom + FLOATING_NAV_SPACE }]}>
-          {/* The bottom padding keeps this box above the floating navigation bar. */}
-          {/* Progress bar sits on the top edge of the bottom box, so it never
-              crosses the creator or place lines however tall the box is. */}
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
-          </View>
-          {/* The creator's name is shown once, in the top bar of the feed. */}
-          {metaLine || video.category ? (
-            <View style={styles.metaRow}>
-              <Pressable
-                style={styles.metaPress}
-                onPress={handleLocationPress}
-                disabled={!destinationQuery}
-                hitSlop={6}
-                accessibilityLabel={destinationQuery ? `Explore ${destinationQuery}` : undefined}
-              >
-                <Text style={styles.metaText} numberOfLines={1}>
-                  {metaLine}
-                </Text>
-              </Pressable>
-              {video.category ? (
-                <Pressable style={styles.categoryPill} onPress={handleCategoryPress}>
-                  <Text style={styles.categoryText}>{video.category.toUpperCase()}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
+        <>
+          {/* Soft fade behind the text so it stays readable on bright video. */}
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.55)']}
+            style={[styles.bottomFade, { height: 260 + insets.bottom, pointerEvents: 'none' }]}
+          />
 
-          <View style={styles.divider} />
-
-          <View style={styles.actionRow}>
-            <Pressable style={styles.actionItem} onPress={handleLike}>
-              <Ionicons
-                name={liked ? 'heart' : 'heart-outline'}
-                size={20}
-                color={liked ? '#FE2C55' : 'rgba(255,255,255,0.7)'}
-              />
-              <Text style={styles.actionLabel}>{formatCount(likeCount)}</Text>
+          {/* Right-side interaction controls (V2 change 5.5 / 8.6). */}
+          <View
+            style={[styles.sideActions, { bottom: insets.bottom + FLOATING_NAV_SPACE + 86, pointerEvents: 'box-none' }]}
+          >
+            <Pressable style={styles.sideItem} onPress={handleLike} hitSlop={6} accessibilityLabel="Like">
+              <Ionicons name={liked ? 'heart' : 'heart-outline'} size={30} color={liked ? '#FE2C55' : '#fff'} />
+              <Text style={styles.sideCount}>{formatCount(likeCount)}</Text>
             </Pressable>
-
             <Pressable
-              style={styles.actionItem}
+              style={styles.sideItem}
+              hitSlop={6}
+              accessibilityLabel="Comments"
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                 onCommentPress?.(video.id);
               }}
             >
-              <Feather name="message-circle" size={18} color="rgba(255,255,255,0.7)" />
-              <Text style={styles.actionLabel}>{formatCount(video.comments)}</Text>
+              <Ionicons name="chatbubble-outline" size={27} color="#fff" />
+              <Text style={styles.sideCount}>{formatCount(video.comments)}</Text>
             </Pressable>
-
-            <Pressable style={styles.actionItem} onPress={handleShare}>
-              <Feather name="share-2" size={17} color="rgba(255,255,255,0.7)" />
-              <Text style={styles.actionLabel}>{formatCount(video.shares)}</Text>
+            <Pressable style={styles.sideItem} onPress={handleShare} hitSlop={6} accessibilityLabel="Share">
+              <Feather name="share-2" size={26} color="#fff" />
+              <Text style={styles.sideCount}>{formatCount(video.shares)}</Text>
             </Pressable>
-
-            <Pressable style={styles.actionItem} onPress={handleReport}>
-              <Feather name="flag" size={17} color="rgba(255,255,255,0.7)" />
-              <Text style={styles.actionLabel}>Report</Text>
+            <Pressable style={styles.sideItem} onPress={handleReport} hitSlop={6} accessibilityLabel="Report">
+              <Feather name="flag" size={25} color="#fff" />
             </Pressable>
           </View>
-        </View>
+
+          {/* Place (bold, own line), location underneath, category on the
+              right; all three open the matching filtered feed. The bottom
+              padding keeps this above the floating navigation bar. */}
+          <View style={[styles.bottomBox, { paddingBottom: 12 + insets.bottom + FLOATING_NAV_SPACE }]}>
+            <View style={styles.metaRow}>
+              <View style={styles.metaLeft}>
+                {placeName ? (
+                  <Pressable onPress={handlePlacePress} hitSlop={4} accessibilityLabel={`Experiences at ${placeName}`}>
+                    <Text style={styles.placeText}>{placeName}</Text>
+                  </Pressable>
+                ) : null}
+                {locationText ? (
+                  <Pressable
+                    onPress={handleLocationPress}
+                    disabled={!locationFilter}
+                    hitSlop={4}
+                    accessibilityLabel={`Experiences in ${locationText}`}
+                  >
+                    <Text style={styles.locationText}>{locationText}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              {video.category ? (
+                <Pressable style={styles.categoryPill} onPress={handleCategoryPress} hitSlop={4}>
+                  <Text style={styles.categoryText}>{video.category.toUpperCase()}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {/* Thin line under the metadata; it also shows playback progress. */}
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+            </View>
+          </View>
+        </>
       )}
 
       <Modal
@@ -554,12 +572,10 @@ const styles = StyleSheet.create({
   },
 
   progressTrack: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    height: 2,
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    height: 1.5,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 1,
+    overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
@@ -567,16 +583,59 @@ const styles = StyleSheet.create({
     minWidth: 2,
   },
 
+  bottomFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   bottomBox: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 14,
-    gap: 8,
+    gap: 10,
+  },
+  sideActions: {
+    position: 'absolute',
+    right: 10,
+    alignItems: 'center',
+    gap: 18,
+  },
+  sideItem: {
+    alignItems: 'center',
+    gap: 2,
+    minWidth: 44,
+  },
+  sideCount: {
+    color: '#fff',
+    fontSize: 12,
+    fontFamily: 'Inter_600SemiBold',
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  metaLeft: {
+    flex: 1,
+    gap: 2,
+  },
+  placeText: {
+    color: '#fff',
+    fontSize: 17,
+    fontFamily: 'Inter_700Bold',
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  locationText: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 13,
+    fontFamily: 'Inter_400Regular',
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   creatorRow: {
     flexDirection: 'row',
@@ -614,9 +673,9 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
   },
   videoFill: {
     width: '100%',
@@ -630,20 +689,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Inter_400Regular',
   },
+  // Compact pill, as in Steve's mockup.
   categoryPill: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 4,
-    paddingHorizontal: 7,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+    borderRadius: 999,
+    paddingHorizontal: 8,
     paddingVertical: 2,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
+    borderColor: 'rgba(255,255,255,0.85)',
     flexShrink: 0,
+    marginBottom: 2,
   },
   categoryText: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 10,
+    color: '#fff',
+    fontSize: 9.5,
     fontFamily: 'Inter_700Bold',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

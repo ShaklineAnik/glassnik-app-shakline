@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useFocusEffect } from 'expo-router';
 import { engineKeyFor, pickFor } from '@/lib/music/engineAdapter';
 import { useVideoPaused } from '@/lib/music/pauseStore';
 
-const STORAGE_KEY = '@glassnik/devMusicOn';
+// Remembers the viewer's choice. Music is ON unless they switched it off
+// (V2 change 5.7). A new key, so the old development "off" default is not
+// carried over.
+const STORAGE_KEY = '@glassnik/musicOn';
 const VOLUME = 0.4;
 
 interface Props {
@@ -17,11 +20,10 @@ interface Props {
 }
 
 /**
- * Background music for the feed (on in all builds since Dec 2026, at the
- * product owner's request).
- * Music starts only after the viewer turns it on (button), never automatically.
- * Independent of the speaker button; pauses when the viewer pauses the video,
- * and when the viewer leaves the feed (Explore, Profile, another screen).
+ * Background music for the feed. On by default and starts with the first
+ * Experience; the white music icon at the top right switches it off and on,
+ * and the choice is remembered. Pauses when the viewer pauses the video and
+ * when the viewer leaves the feed.
  */
 export function MusicController({ video }: Props) {
   return <FeedMusic video={video} />;
@@ -29,7 +31,7 @@ export function MusicController({ video }: Props) {
 
 function FeedMusic({ video }: Props) {
   const insets = useSafeAreaInsets();
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(true);
   // True only while the feed screen is the one on screen.
   const [feedFocused, setFeedFocused] = useState(true);
 
@@ -56,7 +58,7 @@ function FeedMusic({ video }: Props) {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((v) => { if (v === 'true') setEnabled(true); })
+      .then((v) => { if (v === 'false') setEnabled(false); })
       .catch(() => {});
   }, []);
 
@@ -131,42 +133,48 @@ function FeedMusic({ video }: Props) {
     AsyncStorage.setItem(STORAGE_KEY, String(next)).catch(() => {});
   }
 
+  const top = (Platform.OS === 'web' ? 0 : insets.top) + 10;
   return (
     <Pressable
       onPress={toggle}
-      hitSlop={8}
+      hitSlop={10}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: enabled }}
       accessibilityLabel={enabled ? 'Turn background music off' : 'Turn background music on'}
-      style={[
-        styles.btn,
-        {
-          top: insets.top + 56,
-          backgroundColor: enabled ? 'rgba(124,58,237,0.9)' : 'rgba(0,0,0,0.45)',
-        },
-      ]}
+      style={[styles.btn, { top }]}
     >
-      <Feather name="music" size={18} color="#fff" style={{ opacity: enabled ? 1 : 0.5 }} />
-      {!enabled && <View style={styles.slash} />}
+      <MusicIcon on={enabled} />
     </Pressable>
+  );
+}
+
+/** White outline double note; crossed out when music is off. */
+function MusicIcon({ on }: { on: boolean }) {
+  const stroke = {
+    stroke: '#fff',
+    strokeWidth: 2,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    fill: 'none',
+  };
+  return (
+    <Svg width={28} height={28} viewBox="0 0 24 24">
+      <Path d="M9 18 V5.5 L20 3.5 V16" {...stroke} />
+      <Circle cx={6.5} cy={18} r={2.5} {...stroke} />
+      <Circle cx={17.5} cy={16} r={2.5} {...stroke} />
+      {!on && <Path d="M3 3 L21 21" {...stroke} />}
+    </Svg>
   );
 }
 
 const styles = StyleSheet.create({
   btn: {
     position: 'absolute',
-    right: 16,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    right: 12,
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 20,
-  },
-  slash: {
-    position: 'absolute',
-    width: 24,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: '#fff',
-    transform: [{ rotate: '-45deg' }],
   },
 });

@@ -20,6 +20,7 @@ import { FirstTimeViewerPopup } from '@/components/FirstTimeViewerPopup';
 import { MusicController } from '@/components/MusicController';
 import type { SampleVideo } from '@/constants/sampleVideos';
 import { useFeedVideos } from '@/lib/feedVideos';
+import { InfoIcon, InfoMenu } from '@/components/InfoMenu';
 import { useAuth } from '@/context/AuthContext';
 import {
   FEED_CATEGORIES,
@@ -131,6 +132,11 @@ export default function FeedScreen() {
     return true;
   }, []);
 
+  // Information menu: closes when the Experience changes.
+  const [infoOpen, setInfoOpen] = useState(false);
+  const currentVideo = allVideos[currentIndex] ?? null;
+  useEffect(() => { setInfoOpen(false); }, [currentVideo?.id]);
+
   // Selected category pill scrolls into view.
   const pillScrollRef = useRef<any>(null);
 
@@ -186,23 +192,46 @@ export default function FeedScreen() {
         initialNumToRender={2}
       />
 
-      {/* ── Top overlay: creator handle + icons ── */}
+      {/* Tap anywhere outside the information menu to close it. */}
+      {infoOpen ? (
+        <Pressable
+          style={[StyleSheet.absoluteFill, { zIndex: 9 }]}
+          onPress={() => setInfoOpen(false)}
+          accessibilityLabel="Close information menu"
+        />
+      ) : null}
+
+      {/* ── Top overlay: information icon and menu, selection pills ── */}
       <View style={[styles.topBar, { paddingTop: topInset + (Platform.OS === 'web' ? 8 : 12), pointerEvents: 'box-none' }]}>
+        {/* Information icon (top left) and its menu: who recorded this
+            Experience, plus two "Coming soon" items (V2 change 8.8). */}
         <View style={[styles.topLeft, { pointerEvents: 'box-none' }]}>
-          {allVideos[currentIndex]?.creator?.username &&
-           allVideos[currentIndex]?.creatorId !== user?.id ? (
-            <Pressable
-              disabled={allVideos[currentIndex]?.creatorId == null || allVideos[currentIndex]?.id?.startsWith('sv-')}
-              onPress={() => {
-                const v = allVideos[currentIndex];
-                if (v?.creatorId == null) return;
-                // Other Experiences by this videographer, in the same viewer.
-                openFeed(router, { type: 'videographer', value: String(v.creatorId), label: `@${v.creator.username}` });
-              }}
-              hitSlop={8}
-            ><Text style={styles.creatorHandle}>
-              @{allVideos[currentIndex].creator.username}
-            </Text></Pressable>
+          <Pressable
+            onPress={() => setInfoOpen((o) => !o)}
+            hitSlop={10}
+            style={styles.infoBtn}
+            accessibilityLabel="Experience information"
+            accessibilityState={{ expanded: infoOpen }}
+          >
+            <InfoIcon />
+          </Pressable>
+          {infoOpen && currentVideo ? (
+            <InfoMenu
+              creatorHandle={currentVideo.creator?.username ? `@${currentVideo.creator.username}` : null}
+              onRecordedByPress={
+                currentVideo.creatorId != null
+                  ? () => {
+                      setInfoOpen(false);
+                      // Other Experiences by this videographer, in the same viewer.
+                      openFeed(router, {
+                        type: 'videographer',
+                        value: String(currentVideo.creatorId),
+                        label: `@${currentVideo.creator.username}`,
+                      });
+                    }
+                  : null
+              }
+            />
           ) : null}
         </View>
 
@@ -290,6 +319,14 @@ const styles = StyleSheet.create({
   topLeft: {
     flexGrow: 1,
     alignItems: 'flex-start',
+  },
+  infoBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -6,
+    marginTop: -6,
   },
   creatorHandle: {
     color: '#fff',
