@@ -231,7 +231,7 @@ const videos = allVideos.filter((v) => {
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}
         stickyHeaderIndices={[hasUploadStatus ? 2 : 1]}
       >
         {/* ── Cover area ── */}

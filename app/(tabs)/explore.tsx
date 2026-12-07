@@ -695,7 +695,9 @@ export function VideoGridCell({
 
   return (
     <View style={{ width, marginBottom: 14 }}>
-      <Pressable disabled={video.id.startsWith('sv-')} onPress={() => router.push(`/video/${video.id}` as any)}
+      {/* Opens the full-screen viewer at this Experience (V2 change 7: no
+          separate video information screen from Experience listings). */}
+      <Pressable onPress={() => openFeed(router, null, video.id)}
         style={({ pressed }) => [
           styles.cell,
           { width, height, opacity: pressed ? 0.9 : 1 },

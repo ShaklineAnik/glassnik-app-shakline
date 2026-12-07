@@ -13,18 +13,14 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FeedVideoItem } from '@/components/FeedVideoItem';
 import { CommentsSheet } from '@/components/CommentsSheet';
 import { FirstTimeViewerPopup } from '@/components/FirstTimeViewerPopup';
 import { MusicController } from '@/components/MusicController';
-import { SAMPLE_VIDEOS, type SampleVideo } from '@/constants/sampleVideos';
-import { mobileApi } from '@/lib/api';
-import { useMute } from '@/context/MuteContext';
+import type { SampleVideo } from '@/constants/sampleVideos';
+import { useFeedVideos } from '@/lib/feedVideos';
 import { useAuth } from '@/context/AuthContext';
-import type { VideoAsset } from '@/types';
 import {
   FEED_CATEGORIES,
   GLASSNIK_TURQUOISE,
@@ -36,48 +32,6 @@ import {
 
 const FIRST_TIME_INTRO_KEY = 'glassnik:seenForYouIntro';
 
-// The real backend sends `locationName` ("City, Country"), an optional `place` object
-// and a `categories` list. The mock server sends flat place/city/country/category strings.
-function backendMeta(v: VideoAsset) {
-  const raw = v as any;
-  const placeObj = raw.place && typeof raw.place === 'object' ? raw.place : null;
-  const parts: string[] = typeof raw.locationName === 'string'
-    ? raw.locationName.split(',').map((s: string) => s.trim()).filter(Boolean)
-    : [];
-  return {
-    place: placeObj?.name ?? (typeof v.place === 'string' ? v.place : null),
-    city: placeObj?.city ?? v.city ?? parts[0] ?? null,
-    country: placeObj?.country ?? v.country ?? (parts.length > 1 ? parts[parts.length - 1] : null),
-    category: v.category ?? raw.categories?.[0]?.name ?? null,
-  };
-}
-
-function apiVideoToSample(v: VideoAsset): SampleVideo {
-  const colors = ['#FF6B9D', '#FF4500', '#7C3AED', '#0EA5E9', '#F59E0B', '#10B981', '#EF4444', '#6366F1'];
-  const name = v.owner?.displayName ?? 'Unknown';
-  const username = v.owner?.username ?? name.toLowerCase().replace(/\s+/g, '');
-  return {
-    id: String(v.id),
-    uri: v.publicUrl ?? '',
-    thumbnailUrl: v.thumbnailUrl ?? undefined,
-    creatorId: v.owner?.id,
-    creator: {
-      name,
-      username,
-      initial: name.charAt(0).toUpperCase(),
-      color: colors[v.id % colors.length] ?? '#7C3AED',
-      avatarUrl: v.owner?.avatarUrl ?? undefined,
-    },
-    description: v.description ?? v.title ?? '',
-    hashtags: [],
-    music: '',
-    likes: v.likes ?? 0,
-    comments: (v as any).commentCount ?? 0,
-    shares: 0,
-    ...backendMeta(v),
-  };
-}
-
 export default function FeedScreen() {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -85,14 +39,13 @@ export default function FeedScreen() {
   const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
-  const { isMuted, toggleMute } = useMute();
   // RN 0.88 types FlatList / ScrollView as function components, so the
   // refs are typed loosely; they still expose scrollToIndex / scrollTo.
   const listRef = useRef<any>(null);
 
   // The same full-screen viewer shows the main feed or one selection:
   // a category, place, location or videographer (route params).
-  const params = useLocalSearchParams<{ filter?: string; value?: string; label?: string; t?: string }>();
+  const params = useLocalSearchParams<{ filter?: string; value?: string; label?: string; start?: string; t?: string }>();
   const filter = useMemo(
     () => readFeedFilter(params),
     [params.filter, params.value, params.label],
@@ -126,32 +79,37 @@ export default function FeedScreen() {
     AsyncStorage.setItem(FIRST_TIME_INTRO_KEY, 'true').catch(() => {});
   }
 
-  // One list for the main feed and every filter, so a filtered feed holds
-  // every matching Experience the app has loaded.
-  const { data: apiVideos } = useQuery<VideoAsset[]>({
-    queryKey: ['feed', 50],
-    queryFn: () => mobileApi.getFeed(1, 50),
-    retry: false,
-  });
-
-  // Merge: real API videos first, then sample/demo videos
-  const feedVideos: SampleVideo[] = useMemo(() => [
-    ...(apiVideos ?? [])
-      .filter((v) => !!v.publicUrl)
-      .map(apiVideoToSample),
-    ...(__DEV__ ? SAMPLE_VIDEOS : []),
-  ], [apiVideos]);
+  // One list for the main feed and every filter (shared with Trending,
+  // Nearby and Global), so a filtered feed holds every matching Experience.
+  const { videos: feedVideos, loaded: feedLoaded } = useFeedVideos();
 
   const allVideos: SampleVideo[] = useMemo(
     () => (filter ? feedVideos.filter((v) => matchesFeedFilter(v, filter)) : feedVideos),
     [feedVideos, filter],
   );
 
-  // A new selection starts at its first Experience.
+  // A new selection starts at its first Experience, or at the one that was
+  // tapped (start param) once the list has it.
+  const appliedRef = useRef<string | null>(null);
   useEffect(() => {
-    setCurrentIndex(0);
-    try { listRef.current?.scrollToOffset({ offset: 0, animated: false }); } catch {}
-  }, [params.filter, params.value, params.t]);
+    const key = `${params.filter ?? ''}|${params.value ?? ''}|${params.start ?? ''}|${params.t ?? ''}`;
+    if (appliedRef.current === key) return;
+    const start = typeof params.start === 'string' ? params.start : '';
+    let target = 0;
+    if (start) {
+      const i = allVideos.findIndex((v) => v.id === start);
+      if (i < 0) {
+        if (!feedLoaded) return; // wait for the list
+      } else {
+        target = i;
+      }
+    }
+    appliedRef.current = key;
+    setCurrentIndex(target);
+    setTimeout(() => {
+      try { listRef.current?.scrollToOffset({ offset: target * height, animated: false }); } catch {}
+    }, 0);
+  }, [params.filter, params.value, params.start, params.t, allVideos, feedLoaded, height]);
 
   // Continuous playback: when an Experience ends, move to the next one in
   // the same feed (after the last one, back to the first). Returns false
@@ -248,33 +206,9 @@ export default function FeedScreen() {
           ) : null}
         </View>
 
-        {/* Right icons: Explore, Profile (→ Settings → Delete Account), Mute */}
-        <View style={styles.topRight}>
-          <Pressable
-            onPress={() => router.push('/(tabs)/explore' as any)}
-            hitSlop={8}
-            accessibilityLabel="Explore"
-          >
-            <Feather name="compass" size={22} color="#fff" />
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/(tabs)/notifications' as any)}
-            hitSlop={8}
-            accessibilityLabel="Notifications"
-          >
-            <Feather name="bell" size={22} color="#fff" />
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/(tabs)/profile' as any)}
-            hitSlop={8}
-            accessibilityLabel="Profile"
-          >
-            <Feather name="user" size={22} color="#fff" />
-          </Pressable>
-          <Pressable onPress={toggleMute} hitSlop={8} accessibilityLabel="Mute">
-            <Feather name={isMuted ? 'volume-x' : 'volume-2'} size={22} color="#fff" />
-          </Pressable>
-        </View>
+        {/* The Explore, Notifications, Profile and mute icons were removed
+            (V2 change 5.2): the floating bar handles navigation, and
+            Experiences play without their original sound. */}
 
         {/* Selection pills: every category (selected one turquoise), or the
             selected place / location / videographer. */}
@@ -317,7 +251,7 @@ export default function FeedScreen() {
         ) : null}
       </View>
 
-      {filter && allVideos.length === 0 && apiVideos ? (
+      {filter && allVideos.length === 0 && feedLoaded ? (
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyText}>No Experiences for {filter.label} yet.</Text>
         </View>

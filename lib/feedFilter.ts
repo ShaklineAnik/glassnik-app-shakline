@@ -82,13 +82,19 @@ export function matchesFeedFilter(video: SampleVideo, filter: FeedFilter): boole
  * Every value is always sent (empty when unused) plus a timestamp, so an
  * old value never survives and the same link works twice.
  */
-export function openFeed(router: { navigate: (href: any) => void }, filter: FeedFilter | null) {
+export function openFeed(
+  router: { navigate: (href: any) => void },
+  filter: FeedFilter | null,
+  /** Optional: the Experience to start with (e.g. a video tapped in Trending). */
+  startId?: string,
+) {
   router.navigate({
     pathname: '/',
     params: {
       filter: filter?.type ?? '',
       value: filter?.value ?? '',
       label: filter?.label ?? '',
+      start: startId ?? '',
       t: String(Date.now()),
     },
   } as any);

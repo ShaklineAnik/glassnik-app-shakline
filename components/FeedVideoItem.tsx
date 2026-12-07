@@ -28,6 +28,7 @@ import { useMute } from '@/context/MuteContext';
 import { reportPaused } from '@/lib/music/pauseStore';
 import { trackEngagement, useExperienceTracking } from '@/lib/analytics';
 import { locationFilterFor, openFeed } from '@/lib/feedFilter';
+import { FLOATING_NAV_SPACE } from '@/components/FloatingNav';
 
 interface Props {
   video: SampleVideo;
@@ -126,7 +127,9 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
 
   useEffect(() => {
     try {
-      player.muted = isMuted;
+      // Experiences play without their original sound (V2 change 5.6);
+      // the category music plays instead.
+      player.muted = true;
       if (isActive && !paused) {
         // Coming back to an Experience that already ended: start it again.
         if (player.duration > 0 && player.currentTime >= player.duration - 0.3) {
@@ -384,7 +387,8 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
       </Animated.View>
 
       {controlsVisible && (
-        <View style={[styles.bottomBox, { paddingBottom: 14 + insets.bottom }]}>
+        <View style={[styles.bottomBox, { paddingBottom: 14 + insets.bottom + FLOATING_NAV_SPACE }]}>
+          {/* The bottom padding keeps this box above the floating navigation bar. */}
           {/* Progress bar sits on the top edge of the bottom box, so it never
               crosses the creator or place lines however tall the box is. */}
           <View style={styles.progressTrack}>
