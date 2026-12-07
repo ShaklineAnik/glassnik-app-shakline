@@ -28,6 +28,10 @@
         "buildType": "apk"
       }
     },
+    "kazi-test": {
+      "extends": "preview",
+      "channel": "kazi-test"
+    },
     "production": {
       "channel": "production",
       "env": {
