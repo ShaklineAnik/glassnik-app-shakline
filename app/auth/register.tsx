@@ -5,7 +5,6 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
-    Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -15,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useAuth } from '@/context/AuthContext';
@@ -145,14 +144,14 @@ export default function RegisterScreen() {
                             I agree to the{' '}
                             <Text
                               style={{ color: colors.primary }}
-                              onPress={() => Linking.openURL('https://www.glassnik.com/terms-of-service')}
+                              onPress={() => router.push('/policy/terms' as any)}
                             >
                               Terms of Service
                             </Text>
                             {' '}and{' '}
                             <Text
                               style={{ color: colors.primary }}
-                              onPress={() => Linking.openURL('https://www.glassnik.com/privacy-policy')}
+                              onPress={() => router.push('/policy/privacy' as any)}
                             >
                               Privacy Policy
                             </Text>

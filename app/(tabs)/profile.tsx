@@ -24,6 +24,7 @@ import { useAuth } from '@/context/AuthContext';
 import { userApi, videoApi } from '@/lib/api';
 import { hasCapability, isCapabilityUsable } from '@/lib/capabilities';
 import type { VideoItem } from '@/types';
+import { openFeed } from '@/lib/feedFilter';
 
 type GridTab = 'videos' | 'liked';
 
@@ -222,8 +223,15 @@ const videos = allVideos.filter((v) => {
     );
   }
 
+  // Steve (V2): an Experience opens in the full-screen viewer (this
+  // videographer's Experiences, starting at the one tapped), not a video page.
   function navigateToVideo(video: VideoItem) {
-    router.push({ pathname: '/video/[id]' as any, params: { id: video.id, data: JSON.stringify(video) } });
+    if (user?.id == null) return;
+    openFeed(
+      router,
+      { type: 'videographer', value: String(user.id), label: `@${username}` },
+      String(video.id),
+    );
   }
 
   return (

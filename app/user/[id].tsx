@@ -19,6 +19,7 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '@/context/AuthContext';
 import { userApi, videoApi } from '@/lib/api';
 import type { VideoItem } from '@/types';
+import { openFeed } from '@/lib/feedFilter';
 
 function formatCount(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -100,8 +101,14 @@ export default function UserProfileScreen() {
     followMutation.mutate(!(isFollowing ?? false));
   }
 
+  // Steve (V2): an Experience opens in the full-screen viewer (this
+  // videographer's Experiences, starting at the one tapped), not a video page.
   function navigateToVideo(video: VideoItem) {
-    router.push(`/video/${video.id}` as any);
+    openFeed(
+      router,
+      { type: 'videographer', value: String(userId), label: `@${profile?.username ?? 'user'}` },
+      String(video.id),
+    );
   }
 
   const topPad = Platform.OS === 'web' ? 8 : insets.top + 12;

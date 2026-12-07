@@ -21,7 +21,10 @@ export default function TabLayout() {
     <UploadGuardProvider>
       <OverlayProvider>
       <View style={styles.root}>
-        <Tabs tabBar={() => null} screenOptions={{ headerShown: false }}>
+        {/* backBehavior "history": the phone's Back button returns to the page
+            the user came from (e.g. Profile -> viewer -> Back -> Profile)
+            instead of closing the app. */}
+        <Tabs tabBar={() => null} backBehavior="history" screenOptions={{ headerShown: false }}>
           <Tabs.Screen name="index" options={{ title: 'Home' }} />
           <Tabs.Screen name="trending" options={{ title: 'Trending' }} />
           <Tabs.Screen name="nearby" options={{ title: 'Nearby' }} />
