@@ -226,26 +226,36 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>APP</Text>
 
+          {/* Policy pages open inside the app (Steve, 7 Dec), not the website. */}
           <Pressable
-            onPress={() => Linking.openURL('https://www.glassnik.com/privacy-policy')}
+            onPress={() => router.push('/policy/privacy' as any)}
             style={({ pressed }) => [styles.rowBtn, { opacity: pressed ? 0.7 : 1, paddingHorizontal: 0 }]}
           >
             <Feather name="shield" size={16} color="rgba(255,255,255,0.7)" />
             <Text style={styles.rowBtnText}>Privacy Policy</Text>
-            <Feather name="external-link" size={13} color="rgba(255,255,255,0.3)" />
+            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
           </Pressable>
 
           <Pressable
-            onPress={() => Linking.openURL('https://www.glassnik.com/terms-of-service')}
+            onPress={() => router.push('/policy/recording' as any)}
+            style={({ pressed }) => [styles.rowBtn, { opacity: pressed ? 0.7 : 1, paddingHorizontal: 0 }]}
+          >
+            <Feather name="eye" size={16} color="rgba(255,255,255,0.7)" />
+            <Text style={styles.rowBtnText}>Recording & Privacy Policy</Text>
+            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/policy/terms' as any)}
             style={({ pressed }) => [styles.rowBtn, { opacity: pressed ? 0.7 : 1, paddingHorizontal: 0 }]}
           >
             <Feather name="file-text" size={16} color="rgba(255,255,255,0.7)" />
-            <Text style={styles.rowBtnText}>Terms and Policies</Text>
-            <Feather name="external-link" size={13} color="rgba(255,255,255,0.3)" />
+            <Text style={styles.rowBtnText}>Terms of Service</Text>
+            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.3)" />
           </Pressable>
 
           <Pressable
-            onPress={() => Linking.openURL('mailto:support@glassnik.com')}
+            onPress={() => Linking.openURL('mailto:info@glassnik.com')}
             style={({ pressed }) => [styles.rowBtn, { opacity: pressed ? 0.7 : 1, paddingHorizontal: 0 }]}
           >
             <Feather name="help-circle" size={16} color="rgba(255,255,255,0.7)" />
