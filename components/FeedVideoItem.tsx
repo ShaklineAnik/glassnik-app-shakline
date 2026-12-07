@@ -27,11 +27,17 @@ import { useAuth } from '@/context/AuthContext';
 import { useMute } from '@/context/MuteContext';
 import { reportPaused } from '@/lib/music/pauseStore';
 import { trackEngagement, useExperienceTracking } from '@/lib/analytics';
+import { locationFilterFor, openFeed } from '@/lib/feedFilter';
 
 interface Props {
   video: SampleVideo;
   isActive: boolean;
   onCommentPress?: (videoId: string) => void;
+  /**
+   * Called when this Experience finishes. Returns true when the feed moved
+   * on to the next one; otherwise this video starts again.
+   */
+  onEnded?: () => boolean;
 }
 
 function formatCount(n: number): string {
@@ -40,7 +46,7 @@ function formatCount(n: number): string {
   return String(n);
 }
 
-export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
+export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Props) {
   const { isMuted } = useMute();
   const { width, height } = useWindowDimensions();
   // The app draws behind the Android navigation bar, so keep the bottom
@@ -75,7 +81,8 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
   }, [video.id]);
 
   const player = useVideoPlayer(video.uri, useCallback((p: import('expo-video').VideoPlayer) => {
-    p.loop = true;
+    // No looping: when the video ends the feed moves on (onEnded).
+    p.loop = false;
     // Up to five feed items are mounted at once, each with its own player.
     // With the default buffer each player could preload a large part of its
     // video, which ran the Android app out of memory (OutOfMemoryError).
@@ -97,10 +104,34 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
     return () => sub.remove();
   }, [player]);
 
+  // Continuous playback: at the end, ask the feed for the next Experience;
+  // if there is none, start this one again.
+  const activeRef = useRef(isActive);
+  activeRef.current = isActive;
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
+  useEffect(() => {
+    const sub = player.addListener('playToEnd', () => {
+      if (!activeRef.current) return;
+      const moved = onEndedRef.current?.() ?? false;
+      if (!moved) {
+        try {
+          player.currentTime = 0;
+          player.play();
+        } catch {}
+      }
+    });
+    return () => sub.remove();
+  }, [player]);
+
   useEffect(() => {
     try {
       player.muted = isMuted;
       if (isActive && !paused) {
+        // Coming back to an Experience that already ended: start it again.
+        if (player.duration > 0 && player.currentTime >= player.duration - 0.3) {
+          player.currentTime = 0;
+        }
         player.play();
       } else {
         player.pause();
@@ -282,20 +313,22 @@ export function FeedVideoItem({ video, isActive, onCommentPress }: Props) {
     }
   }
 
-  // Category tap → Explore with that category selected.
+  // Category tap → the same viewer showing only that category.
   function handleCategoryPress() {
     if (!video.category) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    router.push({ pathname: '/(tabs)/explore', params: { category: video.category, q: '', t: String(Date.now()) } } as any);
+    openFeed(router, { type: 'category', value: video.category, label: video.category });
   }
 
-  // Place / location tap → Explore searching that destination (same key the
-  // destination chips use: city first, then country, then place).
-  const destinationQuery = video.city || video.country || video.place || null;
+  // Place / location tap → the same viewer showing only that location
+  // (city, else country), or that place when there is no location.
+  const locationFilter = locationFilterFor(video);
+  const destinationQuery = locationFilter?.label ?? video.place ?? null;
   function handleLocationPress() {
-    if (!destinationQuery) return;
+    const f = locationFilter ?? (video.place ? { type: 'place' as const, value: video.place, label: video.place } : null);
+    if (!f) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    router.push({ pathname: '/(tabs)/explore', params: { q: destinationQuery, category: '', t: String(Date.now()) } } as any);
+    openFeed(router, f);
   }
 
   const ITEM_HEIGHT = height;

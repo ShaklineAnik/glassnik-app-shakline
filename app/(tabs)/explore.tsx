@@ -20,6 +20,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Feather } from '@expo/vector-icons';
 import { mobileApi } from '@/lib/api';
 import { groupDestinations } from '@/lib/destinations';
+import { openFeed } from '@/lib/feedFilter';
 import { SAMPLE_VIDEOS, type SampleVideo } from '@/constants/sampleVideos';
 import type { VideoAsset } from '@/types';
 import { TopNav } from '@/components/TopNav';
@@ -182,9 +183,10 @@ export default function ExploreScreen() {
 
   const topPad = Platform.OS === 'web' ? 0 : insets.top;
 
+  // Trending / Nearby / Global destinations open the full-screen viewer
+  // filtered to that location.
   function handleDestinationPress(label: string) {
-    setActiveDiscoveryTab('Explore');
-    setQuery(label);
+    openFeed(router, { type: 'location', value: label, label });
   }
 
   function handleViewAllDestinations() {

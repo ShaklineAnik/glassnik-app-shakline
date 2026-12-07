@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Platform,
   Pressable,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
@@ -14,7 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FeedVideoItem } from '@/components/FeedVideoItem';
 import { CommentsSheet } from '@/components/CommentsSheet';
 import { FirstTimeViewerPopup } from '@/components/FirstTimeViewerPopup';
@@ -24,6 +25,13 @@ import { mobileApi } from '@/lib/api';
 import { useMute } from '@/context/MuteContext';
 import { useAuth } from '@/context/AuthContext';
 import type { VideoAsset } from '@/types';
+import {
+  FEED_CATEGORIES,
+  GLASSNIK_TURQUOISE,
+  matchesFeedFilter,
+  openFeed,
+  readFeedFilter,
+} from '@/lib/feedFilter';
 
 
 const FIRST_TIME_INTRO_KEY = 'glassnik:seenForYouIntro';
@@ -78,6 +86,17 @@ export default function FeedScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
   const { isMuted, toggleMute } = useMute();
+  // RN 0.88 types FlatList / ScrollView as function components, so the
+  // refs are typed loosely; they still expose scrollToIndex / scrollTo.
+  const listRef = useRef<any>(null);
+
+  // The same full-screen viewer shows the main feed or one selection:
+  // a category, place, location or videographer (route params).
+  const params = useLocalSearchParams<{ filter?: string; value?: string; label?: string; t?: string }>();
+  const filter = useMemo(
+    () => readFeedFilter(params),
+    [params.filter, params.value, params.label],
+  );
 
   // Pause the active video while the viewer is on another screen (Explore, Profile, ...).
   const [feedFocused, setFeedFocused] = useState(true);
@@ -107,19 +126,55 @@ export default function FeedScreen() {
     AsyncStorage.setItem(FIRST_TIME_INTRO_KEY, 'true').catch(() => {});
   }
 
+  // One list for the main feed and every filter, so a filtered feed holds
+  // every matching Experience the app has loaded.
   const { data: apiVideos } = useQuery<VideoAsset[]>({
-    queryKey: ['feed'],
-    queryFn: () => mobileApi.getFeed(1, 20),
+    queryKey: ['feed', 50],
+    queryFn: () => mobileApi.getFeed(1, 50),
     retry: false,
   });
 
   // Merge: real API videos first, then sample/demo videos
-  const allVideos: SampleVideo[] = [
+  const feedVideos: SampleVideo[] = useMemo(() => [
     ...(apiVideos ?? [])
       .filter((v) => !!v.publicUrl)
       .map(apiVideoToSample),
     ...(__DEV__ ? SAMPLE_VIDEOS : []),
-  ];
+  ], [apiVideos]);
+
+  const allVideos: SampleVideo[] = useMemo(
+    () => (filter ? feedVideos.filter((v) => matchesFeedFilter(v, filter)) : feedVideos),
+    [feedVideos, filter],
+  );
+
+  // A new selection starts at its first Experience.
+  useEffect(() => {
+    setCurrentIndex(0);
+    try { listRef.current?.scrollToOffset({ offset: 0, animated: false }); } catch {}
+  }, [params.filter, params.value, params.t]);
+
+  // Continuous playback: when an Experience ends, move to the next one in
+  // the same feed (after the last one, back to the first). Returns false
+  // when there is nothing else to play, so the video replays instead.
+  const indexRef = useRef(0);
+  indexRef.current = currentIndex;
+  const countRef = useRef(0);
+  countRef.current = allVideos.length;
+  const handleEnded = useCallback(() => {
+    const count = countRef.current;
+    if (count <= 1) return false;
+    const next = (indexRef.current + 1) % count;
+    try {
+      listRef.current?.scrollToIndex({ index: next, animated: true });
+    } catch {
+      return false;
+    }
+    setCurrentIndex(next);
+    return true;
+  }, []);
+
+  // Selected category pill scrolls into view.
+  const pillScrollRef = useRef<any>(null);
 
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -136,9 +191,10 @@ export default function FeedScreen() {
         video={item}
         isActive={feedFocused && index === currentIndex}
         onCommentPress={(videoId) => setCommentsVideoId(videoId)}
+        onEnded={handleEnded}
       />
     ),
-    [currentIndex, feedFocused]
+    [currentIndex, feedFocused, handleEnded]
   );
 
   const getItemLayout = useCallback(
@@ -154,6 +210,7 @@ export default function FeedScreen() {
 
       {/* ── Video feed ── */}
       <FlatList
+        ref={listRef}
         data={allVideos}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
@@ -176,7 +233,16 @@ export default function FeedScreen() {
         <View style={[styles.topLeft, { pointerEvents: 'box-none' }]}>
           {allVideos[currentIndex]?.creator?.username &&
            allVideos[currentIndex]?.creatorId !== user?.id ? (
-            <Pressable disabled={allVideos[currentIndex]?.creatorId == null || allVideos[currentIndex]?.id?.startsWith('sv-')} onPress={() => router.push(`/user/${allVideos[currentIndex]?.creatorId}` as any)} hitSlop={8}><Text style={styles.creatorHandle}>
+            <Pressable
+              disabled={allVideos[currentIndex]?.creatorId == null || allVideos[currentIndex]?.id?.startsWith('sv-')}
+              onPress={() => {
+                const v = allVideos[currentIndex];
+                if (v?.creatorId == null) return;
+                // Other Experiences by this videographer, in the same viewer.
+                openFeed(router, { type: 'videographer', value: String(v.creatorId), label: `@${v.creator.username}` });
+              }}
+              hitSlop={8}
+            ><Text style={styles.creatorHandle}>
               @{allVideos[currentIndex].creator.username}
             </Text></Pressable>
           ) : null}
@@ -210,7 +276,52 @@ export default function FeedScreen() {
           </Pressable>
         </View>
 
+        {/* Selection pills: every category (selected one turquoise), or the
+            selected place / location / videographer. */}
+        {filter ? (
+          filter.type === 'category' ? (
+            <ScrollView
+              ref={pillScrollRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.pillRow}
+              contentContainerStyle={styles.pillRowContent}
+            >
+              {FEED_CATEGORIES.map((cat) => {
+                const selected = cat.toLowerCase() === filter.value.toLowerCase();
+                return (
+                  <Pressable
+                    key={cat}
+                    onLayout={(e) => {
+                      if (selected) {
+                        const x = Math.max(0, e.nativeEvent.layout.x - 16);
+                        setTimeout(() => pillScrollRef.current?.scrollTo({ x, animated: false }), 0);
+                      }
+                    }}
+                    onPress={() => openFeed(router, { type: 'category', value: cat, label: cat })}
+                    style={[styles.pill, selected && styles.pillSelected]}
+                    accessibilityState={{ selected }}
+                  >
+                    <Text style={[styles.pillText, selected && styles.pillTextSelected]}>{cat}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : (
+            <View style={styles.singlePillRow}>
+              <View style={[styles.pill, styles.pillSelected]}>
+                <Text style={[styles.pillText, styles.pillTextSelected]}>{filter.label}</Text>
+              </View>
+            </View>
+          )
+        ) : null}
       </View>
+
+      {filter && allVideos.length === 0 && apiVideos ? (
+        <View style={styles.emptyWrap}>
+          <Text style={styles.emptyText}>No Experiences for {filter.label} yet.</Text>
+        </View>
+      ) : null}
 
       <MusicController video={allVideos[currentIndex] ?? null} />
 
@@ -280,6 +391,57 @@ const styles = StyleSheet.create({
     marginTop: 3,
     alignSelf: 'center',
     width: '80%',
+  },
+  pillRow: {
+    width: '100%',
+    marginTop: 10,
+    flexGrow: 0,
+  },
+  pillRowContent: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingRight: 16,
+  },
+  singlePillRow: {
+    width: '100%',
+    flexDirection: 'row',
+    marginTop: 10,
+  },
+  pill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  pillSelected: {
+    backgroundColor: GLASSNIK_TURQUOISE,
+    borderColor: GLASSNIK_TURQUOISE,
+  },
+  pillText: {
+    color: '#fff',
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  pillTextSelected: {
+    color: '#000',
+  },
+  emptyWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  emptyText: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 15,
+    fontFamily: 'Inter_500Medium',
+    textAlign: 'center',
   },
   topRight: {
     flexGrow: 1,
