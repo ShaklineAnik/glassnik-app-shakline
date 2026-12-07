@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useUploadGuard } from '@/context/UploadGuardContext';
 import { appAlert } from '@/lib/appAlert';
 import { GLASSNIK_TURQUOISE, openFeed } from '@/lib/feedFilter';
+import { useOverlays } from '@/context/OverlayContext';
 
 /** Height of the bar plus its gap, for screens that must keep content above it. */
 export const FLOATING_NAV_SPACE = 84;
@@ -93,8 +94,11 @@ export function FloatingNav({ hidden = false }: { hidden?: boolean }) {
   const { user } = useAuth();
   const { isGuardActive, cancelUploadRef, intentionalLeaveRef } = useUploadGuard();
   const current = activeKey(pathname);
+  // Hidden together with the viewer's overlays (immersive mode, change 4);
+  // always shown on the other pages.
+  const { overlaysHidden } = useOverlays();
 
-  if (hidden) return null;
+  if (hidden || (overlaysHidden && current === 'home')) return null;
 
   function go(key: NavKey, route: string) {
     const navigate = () => {

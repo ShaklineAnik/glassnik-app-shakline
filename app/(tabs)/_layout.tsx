@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { UploadGuardProvider } from '@/context/UploadGuardContext';
 import { FloatingNav } from '@/components/FloatingNav';
+import { OverlayProvider } from '@/context/OverlayContext';
 
 /**
  * Five main pages (V2 change 8): Home (the full-screen viewer), Trending,
@@ -18,6 +19,7 @@ import { FloatingNav } from '@/components/FloatingNav';
 export default function TabLayout() {
   return (
     <UploadGuardProvider>
+      <OverlayProvider>
       <View style={styles.root}>
         <Tabs tabBar={() => null} screenOptions={{ headerShown: false }}>
           <Tabs.Screen name="index" options={{ title: 'Home' }} />
@@ -31,6 +33,7 @@ export default function TabLayout() {
         </Tabs>
         <FloatingNav />
       </View>
+      </OverlayProvider>
     </UploadGuardProvider>
   );
 }

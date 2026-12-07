@@ -21,6 +21,7 @@ import { MusicController } from '@/components/MusicController';
 import type { SampleVideo } from '@/constants/sampleVideos';
 import { useFeedVideos } from '@/lib/feedVideos';
 import { InfoIcon, InfoMenu } from '@/components/InfoMenu';
+import { useOverlays } from '@/context/OverlayContext';
 import { useAuth } from '@/context/AuthContext';
 import {
   FEED_CATEGORIES,
@@ -132,8 +133,14 @@ export default function FeedScreen() {
     return true;
   }, []);
 
-  // Information menu: closes when the Experience changes.
+  // Immersive mode (change 4): a tap on the video hides every overlay.
+  const { overlaysHidden, showOverlays } = useOverlays();
+  // Leaving the viewer brings the overlays back for next time.
+  useFocusEffect(useCallback(() => () => showOverlays(), [showOverlays]));
+
+  // Information menu: closes when the Experience changes or overlays hide.
   const [infoOpen, setInfoOpen] = useState(false);
+  useEffect(() => { if (overlaysHidden) setInfoOpen(false); }, [overlaysHidden]);
   const currentVideo = allVideos[currentIndex] ?? null;
   useEffect(() => { setInfoOpen(false); }, [currentVideo?.id]);
 
@@ -202,6 +209,7 @@ export default function FeedScreen() {
       ) : null}
 
       {/* ── Top overlay: information icon and menu, selection pills ── */}
+      {!overlaysHidden ? (
       <View style={[styles.topBar, { paddingTop: topInset + (Platform.OS === 'web' ? 8 : 12), pointerEvents: 'box-none' }]}>
         {/* Information icon (top left) and its menu: who recorded this
             Experience, plus two "Coming soon" items (V2 change 8.8). */}
@@ -279,6 +287,7 @@ export default function FeedScreen() {
           )
         ) : null}
       </View>
+      ) : null}
 
       {filter && allVideos.length === 0 && feedLoaded ? (
         <View style={styles.emptyWrap}>
@@ -286,7 +295,7 @@ export default function FeedScreen() {
         </View>
       ) : null}
 
-      <MusicController video={allVideos[currentIndex] ?? null} />
+      <MusicController video={allVideos[currentIndex] ?? null} hidden={overlaysHidden} />
 
       {/* ── First-time-viewer explainer popup ── */}
       {showIntro && <FirstTimeViewerPopup onDismiss={dismissIntro} />}

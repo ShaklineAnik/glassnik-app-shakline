@@ -30,6 +30,7 @@ import { reportPaused } from '@/lib/music/pauseStore';
 import { trackEngagement, useExperienceTracking } from '@/lib/analytics';
 import { locationFilterFor, openFeed } from '@/lib/feedFilter';
 import { FLOATING_NAV_SPACE } from '@/components/FloatingNav';
+import { useOverlays } from '@/context/OverlayContext';
 
 interface Props {
   video: SampleVideo;
@@ -57,7 +58,11 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(video.likes);
   const [paused, setPaused] = useState(false);
-  const [controlsVisible, setControlsVisible] = useState(true);
+  // Overlays are shown or hidden for the whole viewer (immersive mode).
+  const { overlaysHidden, toggleOverlays } = useOverlays();
+  const controlsVisible = !overlaysHidden;
+  const singleTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (singleTapTimer.current) clearTimeout(singleTapTimer.current); }, []);
   const [progress, setProgress] = useState(0);
   const [following, setFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
@@ -198,16 +203,26 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
     );
   }
 
+  // One tap: hide or show the overlays (V2 change 4); playback goes on.
+  // Two quick taps: like. The single tap waits briefly so a double tap
+  // does not also flip the overlays.
   function handleTap() {
     const now = Date.now();
     if (now - lastTap.current < 280) {
+      if (singleTapTimer.current) {
+        clearTimeout(singleTapTimer.current);
+        singleTapTimer.current = null;
+      }
       if (!liked) handleLike();
       else triggerHeartAnim();
-    } else {
-      setPaused((p) => !p);
-      setControlsVisible((v) => !v);
+      lastTap.current = 0;
+      return;
     }
     lastTap.current = now;
+    singleTapTimer.current = setTimeout(() => {
+      singleTapTimer.current = null;
+      toggleOverlays();
+    }, 280);
   }
 
   async function handleShare() {

@@ -15,6 +15,8 @@ const STORAGE_KEY = '@glassnik/musicOn';
 const VOLUME = 0.4;
 
 interface Props {
+  /** Immersive mode: hide the icon; the music keeps playing. */
+  hidden?: boolean;
   /** The video currently active in the feed (id for pause state, category for track choice). */
   video: { id?: string; category?: string | null; city?: string | null; place?: string | null } | null;
 }
@@ -25,11 +27,11 @@ interface Props {
  * and the choice is remembered. Pauses when the viewer pauses the video and
  * when the viewer leaves the feed.
  */
-export function MusicController({ video }: Props) {
-  return <FeedMusic video={video} />;
+export function MusicController({ video, hidden }: Props) {
+  return <FeedMusic video={video} hidden={hidden} />;
 }
 
-function FeedMusic({ video }: Props) {
+function FeedMusic({ video, hidden }: Props) {
   const insets = useSafeAreaInsets();
   const [enabled, setEnabled] = useState(true);
   // True only while the feed screen is the one on screen.
@@ -119,11 +121,13 @@ function FeedMusic({ video }: Props) {
   useEffect(() => {
     return () => {
       try { subRef.current?.remove?.(); } catch {}
-      try {
-        const p = playerRef.current;
-        (p?.remove ?? p?.release)?.call(p);
-      } catch {}
+      // Stop first, then release, so no track keeps playing after the
+      // feed unmounts or the code reloads during development.
+      const p = playerRef.current;
+      try { p?.pause?.(); } catch {}
+      try { (p?.remove ?? p?.release)?.call(p); } catch {}
       playerRef.current = null;
+      playingKeyRef.current = null;
     };
   }, []);
 
@@ -134,6 +138,7 @@ function FeedMusic({ video }: Props) {
   }
 
   const top = (Platform.OS === 'web' ? 0 : insets.top) + 10;
+  if (hidden) return null;
   return (
     <Pressable
       onPress={toggle}
