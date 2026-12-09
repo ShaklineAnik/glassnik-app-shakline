@@ -291,10 +291,10 @@ export default function MyVideosScreen() {
       return;
     }
     const categoryId = categoryIdFor(backendCategories, editCategory);
-    if (editCategory && categoryId == null) {
-      appAlert('Category not available', `"${editCategory}" could not be matched to a Glassnik category. Please try again later.`);
-      return;
-    }
+    // If the server cannot give us the category list yet (the categories
+    // endpoint is not deployed everywhere), still save place and location and
+    // tell the user that only the category was not saved.
+    const categorySkipped = !!editCategory && categoryId == null;
     setSavingEdit(true);
     try {
       await videoApi.updateVideo(editingVideo.id, {
@@ -318,7 +318,12 @@ export default function MyVideosScreen() {
         return old;
       });
 
-      appAlert('Saved', 'Your changes have been saved.');
+      appAlert(
+        'Saved',
+        categorySkipped
+          ? 'Place and location have been saved. The category could not be saved yet. Please try again later.'
+          : 'Your changes have been saved.',
+      );
       setEditingVideo(null);
       // Feed and Explore show the new details on their next load.
       queryClient.invalidateQueries({ queryKey: ['explore'] });
