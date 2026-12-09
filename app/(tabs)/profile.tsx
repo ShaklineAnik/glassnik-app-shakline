@@ -163,9 +163,17 @@ const errorVideos = allVideos.filter(
 // so the grid tabs are the 2nd or 3rd child of the ScrollView.
 const hasUploadStatus = processingVideos.length > 0 || errorVideos.length > 0;
 
+// Steve (V2 review): the profile grid shows only approved Experiences, the
+// same as other viewers see. Videos waiting for approval stay private in
+// My Videos, where their approval status is shown.
+const isApproved = (v: VideoItem) => {
+  const mod = String((v as any).moderationStatus ?? '').toUpperCase();
+  return mod === '' || mod === 'APPROVED';
+};
+
 const videos = allVideos.filter((v) => {
   const status = normaliseStatus(v.status);
-  return status === 'published' || status === 'ready';
+  return (status === 'published' || status === 'ready') && isApproved(v);
 });
 
   const topPad = Platform.OS === 'web' ? 8 : insets.top + 12;
