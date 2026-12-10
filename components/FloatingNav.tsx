@@ -10,7 +10,8 @@ import { GLASSNIK_TURQUOISE, openFeed } from '@/lib/feedFilter';
 import { useOverlays } from '@/context/OverlayContext';
 
 /** Height of the bar plus its gap, for screens that must keep content above it. */
-export const FLOATING_NAV_SPACE = 84;
+// Bar height 53 (15% lower than 62, Steve 10 Dec) + space below it.
+export const FLOATING_NAV_SPACE = 75;
 
 type NavKey = 'home' | 'trending' | 'nearby' | 'global' | 'profile';
 
@@ -150,7 +151,7 @@ export function FloatingNav({ hidden = false }: { hidden?: boolean }) {
               accessibilityState={{ selected: active }}
             >
               <View style={active ? styles.activeGlow : undefined}>
-                <NavIcon name={item.key} color={active ? GLASSNIK_TURQUOISE : '#fff'} />
+                <NavIcon name={item.key} color={active ? GLASSNIK_TURQUOISE : '#fff'} size={25} />
               </View>
             </Pressable>
           );
@@ -171,8 +172,8 @@ const styles = StyleSheet.create({
   bar: {
     width: '100%',
     maxWidth: 480,
-    height: 62,
-    borderRadius: 31,
+    height: 53,
+    borderRadius: 26.5,
     // Glass look: see-through dark tint with a light edge, so the video
     // stays visible behind the bar.
     backgroundColor: 'rgba(20,20,20,0.5)',

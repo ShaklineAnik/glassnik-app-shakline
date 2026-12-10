@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useFocusEffect } from 'expo-router';
@@ -15,25 +13,45 @@ const STORAGE_KEY = '@glassnik/musicOn';
 const VOLUME = 0.4;
 
 interface Props {
-  /** Immersive mode: hide the icon; the music keeps playing. */
-  hidden?: boolean;
+  /** Music on or off (from useMusicPreference). */
+  enabled: boolean;
   /** The video currently active in the feed (id for pause state, category for track choice). */
   video: { id?: string; category?: string | null; city?: string | null; place?: string | null } | null;
 }
 
 /**
  * Background music for the feed. On by default and starts with the first
- * Experience; the white music icon at the top right switches it off and on,
- * and the choice is remembered. Pauses when the viewer pauses the video and
- * when the viewer leaves the feed.
+ * Experience; the music icon in the video's right-hand column switches it
+ * off and on (useMusicPreference). Pauses when the viewer pauses the video
+ * and when the viewer leaves the feed.
  */
-export function MusicController({ video, hidden }: Props) {
-  return <FeedMusic video={video} hidden={hidden} />;
+export function MusicController({ video, enabled }: Props) {
+  return <FeedMusic video={video} enabled={enabled} />;
 }
 
-function FeedMusic({ video, hidden }: Props) {
-  const insets = useSafeAreaInsets();
+/**
+ * The viewer's music choice: on by default, remembered across sessions.
+ * The music icon sits in the right-hand column of each video (Steve's
+ * 10 Dec mock-up); this hook is the single source of truth.
+ */
+export function useMusicPreference(): [boolean, () => void] {
   const [enabled, setEnabled] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((v) => { if (v === 'false') setEnabled(false); })
+      .catch(() => {});
+  }, []);
+  const toggle = useCallback(() => {
+    setEnabled((prev) => {
+      const next = !prev;
+      AsyncStorage.setItem(STORAGE_KEY, String(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+  return [enabled, toggle];
+}
+
+function FeedMusic({ video, enabled }: Props) {
   // True only while the feed screen is the one on screen.
   const [feedFocused, setFeedFocused] = useState(true);
 
@@ -57,12 +75,6 @@ function FeedMusic({ video, hidden }: Props) {
 
   const key = video ? engineKeyFor(video) : null;
   const videoPaused = useVideoPaused(video?.id);
-
-  useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((v) => { if (v === 'false') setEnabled(false); })
-      .catch(() => {});
-  }, []);
 
   const playFor = useCallback(async (ctxKey: string) => {
     try {
@@ -131,30 +143,12 @@ function FeedMusic({ video, hidden }: Props) {
     };
   }, []);
 
-  function toggle() {
-    const next = !enabled;
-    setEnabled(next);
-    AsyncStorage.setItem(STORAGE_KEY, String(next)).catch(() => {});
-  }
-
-  const top = (Platform.OS === 'web' ? 0 : insets.top) + 10;
-  if (hidden) return null;
-  return (
-    <Pressable
-      onPress={toggle}
-      hitSlop={10}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: enabled }}
-      accessibilityLabel={enabled ? 'Turn background music off' : 'Turn background music on'}
-      style={[styles.btn, { top }]}
-    >
-      <MusicIcon on={enabled} />
-    </Pressable>
-  );
+  // Draws nothing: the toggle is in each video's right-hand column.
+  return null;
 }
 
 /** White outline double note; crossed out when music is off. */
-function MusicIcon({ on }: { on: boolean }) {
+export function MusicIcon({ on, size = 28 }: { on: boolean; size?: number }) {
   const stroke = {
     stroke: '#fff',
     strokeWidth: 2,
@@ -163,7 +157,7 @@ function MusicIcon({ on }: { on: boolean }) {
     fill: 'none',
   };
   return (
-    <Svg width={28} height={28} viewBox="0 0 24 24">
+    <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M9 18 V5.5 L20 3.5 V16" {...stroke} />
       <Circle cx={6.5} cy={18} r={2.5} {...stroke} />
       <Circle cx={17.5} cy={16} r={2.5} {...stroke} />
@@ -172,14 +166,3 @@ function MusicIcon({ on }: { on: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
-  btn: {
-    position: 'absolute',
-    right: 12,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 20,
-  },
-});

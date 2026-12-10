@@ -17,10 +17,11 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FeedVideoItem } from '@/components/FeedVideoItem';
 import { CommentsSheet } from '@/components/CommentsSheet';
 import { FirstTimeViewerPopup } from '@/components/FirstTimeViewerPopup';
-import { MusicController } from '@/components/MusicController';
+import { MusicController, useMusicPreference } from '@/components/MusicController';
 import type { SampleVideo } from '@/constants/sampleVideos';
 import { useFeedVideos } from '@/lib/feedVideos';
-import { InfoIcon, InfoMenu } from '@/components/InfoMenu';
+import { InfoMenu } from '@/components/InfoMenu';
+import { FLOATING_NAV_SPACE } from '@/components/FloatingNav';
 import { useOverlays } from '@/context/OverlayContext';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -144,6 +145,10 @@ export default function FeedScreen() {
   const currentVideo = allVideos[currentIndex] ?? null;
   useEffect(() => { setInfoOpen(false); }, [currentVideo?.id]);
 
+  // Music on/off; the icon is in each video's right-hand column.
+  const [musicOn, toggleMusic] = useMusicPreference();
+  const toggleInfo = useCallback(() => setInfoOpen((o) => !o), []);
+
   // Selected category pill scrolls into view.
   const pillScrollRef = useRef<any>(null);
 
@@ -163,9 +168,13 @@ export default function FeedScreen() {
         isActive={feedFocused && index === currentIndex}
         onCommentPress={(videoId) => setCommentsVideoId(videoId)}
         onEnded={handleEnded}
+        musicOn={musicOn}
+        onMusicToggle={toggleMusic}
+        onInfoPress={index === currentIndex ? toggleInfo : undefined}
+        infoOpen={index === currentIndex && infoOpen}
       />
     ),
-    [currentIndex, feedFocused, handleEnded]
+    [currentIndex, feedFocused, handleEnded, musicOn, toggleMusic, toggleInfo, infoOpen]
   );
 
   const getItemLayout = useCallback(
@@ -208,22 +217,12 @@ export default function FeedScreen() {
         />
       ) : null}
 
-      {/* ── Top overlay: information icon and menu, selection pills ── */}
-      {!overlaysHidden ? (
-      <View style={[styles.topBar, { paddingTop: topInset + (Platform.OS === 'web' ? 8 : 12), pointerEvents: 'box-none' }]}>
-        {/* Information icon (top left) and its menu: who recorded this
-            Experience, plus two "Coming soon" items (V2 change 8.8). */}
-        <View style={[styles.topLeft, { pointerEvents: 'box-none' }]}>
-          <Pressable
-            onPress={() => setInfoOpen((o) => !o)}
-            hitSlop={10}
-            style={styles.infoBtn}
-            accessibilityLabel="Experience information"
-            accessibilityState={{ expanded: infoOpen }}
-          >
-            <InfoIcon />
-          </Pressable>
-          {infoOpen && currentVideo ? (
+      {/* Information menu: opens above the place name from the (i) icon next
+          to it (Steve 10 Dec); place, location and category stay visible. */}
+      {!overlaysHidden && infoOpen && currentVideo ? (
+        <View
+          style={[styles.infoMenuWrap, { bottom: insets.bottom + FLOATING_NAV_SPACE + 64 }]}
+        >
             <InfoMenu
               creatorHandle={currentVideo.creator?.username ? `@${currentVideo.creator.username}` : null}
               onRecordedByPress={
@@ -240,9 +239,12 @@ export default function FeedScreen() {
                   : null
               }
             />
-          ) : null}
         </View>
+      ) : null}
 
+      {/* ── Top overlay: selection pills, directly below the status bar ── */}
+      {!overlaysHidden ? (
+      <View style={[styles.topBar, { paddingTop: topInset + 4, pointerEvents: 'box-none' }]}>
         {/* The Explore, Notifications, Profile and mute icons were removed
             (V2 change 5.2): the floating bar handles navigation, and
             Experiences play without their original sound. */}
@@ -295,7 +297,7 @@ export default function FeedScreen() {
         </View>
       ) : null}
 
-      <MusicController video={allVideos[currentIndex] ?? null} hidden={overlaysHidden} />
+      <MusicController video={allVideos[currentIndex] ?? null} enabled={musicOn} />
 
       {/* ── First-time-viewer explainer popup ── */}
       {showIntro && <FirstTimeViewerPopup onDismiss={dismissIntro} />}
@@ -372,9 +374,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '80%',
   },
+  infoMenuWrap: {
+    position: 'absolute',
+    left: 16,
+    zIndex: 11,
+  },
   pillRow: {
     width: '100%',
-    marginTop: 10,
     flexGrow: 0,
   },
   pillRowContent: {
@@ -385,11 +391,11 @@ const styles = StyleSheet.create({
   singlePillRow: {
     width: '100%',
     flexDirection: 'row',
-    marginTop: 10,
   },
+  // Slightly smaller pills (Steve 10 Dec).
   pill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.45)',
@@ -401,7 +407,7 @@ const styles = StyleSheet.create({
   },
   pillText: {
     color: '#fff',
-    fontSize: 13,
+    fontSize: 11.5,
     fontFamily: 'Inter_600SemiBold',
   },
   pillTextSelected: {

@@ -4,7 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Feather } from '@expo/vector-icons';
 
 /** White outline information icon, the same size and weight as the music icon. */
-export function InfoIcon() {
+export function InfoIcon({ size = 28 }: { size?: number }) {
   const stroke = {
     stroke: '#fff',
     strokeWidth: 2,
@@ -13,7 +13,7 @@ export function InfoIcon() {
     fill: 'none',
   };
   return (
-    <Svg width={28} height={28} viewBox="0 0 24 24">
+    <Svg width={size} height={size} viewBox="0 0 24 24">
       <Circle cx={12} cy={12} r={9.5} {...stroke} />
       <Path d="M12 11 V16.5" {...stroke} />
       <Circle cx={12} cy={7.6} r={0.6} fill="#fff" stroke="#fff" strokeWidth={0.8} />

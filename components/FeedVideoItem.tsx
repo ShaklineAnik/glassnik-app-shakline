@@ -31,6 +31,8 @@ import { trackEngagement, useExperienceTracking } from '@/lib/analytics';
 import { locationFilterFor, openFeed } from '@/lib/feedFilter';
 import { FLOATING_NAV_SPACE } from '@/components/FloatingNav';
 import { useOverlays } from '@/context/OverlayContext';
+import { MusicIcon } from '@/components/MusicController';
+import { InfoIcon } from '@/components/InfoMenu';
 
 interface Props {
   video: SampleVideo;
@@ -41,6 +43,12 @@ interface Props {
    * on to the next one; otherwise this video starts again.
    */
   onEnded?: () => boolean;
+  /** Music toggle shown at the top of the right-hand column. */
+  musicOn?: boolean;
+  onMusicToggle?: () => void;
+  /** Information icon next to the place name (opens the information menu). */
+  onInfoPress?: () => void;
+  infoOpen?: boolean;
 }
 
 function formatCount(n: number): string {
@@ -49,7 +57,7 @@ function formatCount(n: number): string {
   return String(n);
 }
 
-export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Props) {
+export function FeedVideoItem({ video, isActive, onCommentPress, onEnded, musicOn = true, onMusicToggle, onInfoPress, infoOpen = false }: Props) {
   const { isMuted } = useMute();
   const { width, height } = useWindowDimensions();
   // The app draws behind the Android navigation bar, so keep the bottom
@@ -422,10 +430,23 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
 
           {/* Right-side interaction controls (V2 change 5.5 / 8.6). */}
           <View
-            style={[styles.sideActions, { bottom: insets.bottom + FLOATING_NAV_SPACE + 86, pointerEvents: 'box-none' }]}
+            style={[styles.sideActions, { bottom: insets.bottom + FLOATING_NAV_SPACE + 68, pointerEvents: 'box-none' }]}
           >
+            {/* Music on/off, directly above the heart (Steve 10 Dec). */}
+            {onMusicToggle ? (
+              <Pressable
+                style={styles.sideItem}
+                onPress={onMusicToggle}
+                hitSlop={6}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: musicOn }}
+                accessibilityLabel={musicOn ? 'Turn background music off' : 'Turn background music on'}
+              >
+                <MusicIcon on={musicOn} size={24} />
+              </Pressable>
+            ) : null}
             <Pressable style={styles.sideItem} onPress={handleLike} hitSlop={6} accessibilityLabel="Like">
-              <Ionicons name={liked ? 'heart' : 'heart-outline'} size={30} color={liked ? '#FE2C55' : '#fff'} />
+              <Ionicons name={liked ? 'heart' : 'heart-outline'} size={26} color={liked ? '#FE2C55' : '#fff'} />
               <Text style={styles.sideCount}>{formatCount(likeCount)}</Text>
             </Pressable>
             <Pressable
@@ -437,15 +458,15 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
                 onCommentPress?.(video.id);
               }}
             >
-              <Ionicons name="chatbubble-outline" size={27} color="#fff" />
+              <Ionicons name="chatbubble-outline" size={23} color="#fff" />
               <Text style={styles.sideCount}>{formatCount(video.comments)}</Text>
             </Pressable>
             <Pressable style={styles.sideItem} onPress={handleShare} hitSlop={6} accessibilityLabel="Share">
-              <Feather name="share-2" size={26} color="#fff" />
+              <Feather name="share-2" size={22} color="#fff" />
               <Text style={styles.sideCount}>{formatCount(video.shares)}</Text>
             </Pressable>
             <Pressable style={styles.sideItem} onPress={handleReport} hitSlop={6} accessibilityLabel="Report">
-              <Feather name="flag" size={25} color="#fff" />
+              <Feather name="flag" size={21} color="#fff" />
             </Pressable>
           </View>
 
@@ -455,11 +476,29 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
           <View style={[styles.bottomBox, { paddingBottom: 12 + insets.bottom + FLOATING_NAV_SPACE }]}>
             <View style={styles.metaRow}>
               <View style={styles.metaLeft}>
-                {placeName ? (
-                  <Pressable onPress={handlePlacePress} hitSlop={4} accessibilityLabel={`Experiences at ${placeName}`}>
-                    <Text style={styles.placeText}>{placeName}</Text>
-                  </Pressable>
-                ) : null}
+                {/* Place name with the information icon to its right. */}
+                <View style={styles.placeRow}>
+                  {placeName ? (
+                    <Pressable
+                      onPress={handlePlacePress}
+                      hitSlop={4}
+                      style={styles.placePress}
+                      accessibilityLabel={`Experiences at ${placeName}`}
+                    >
+                      <Text style={styles.placeText}>{placeName}</Text>
+                    </Pressable>
+                  ) : null}
+                  {onInfoPress ? (
+                    <Pressable
+                      onPress={onInfoPress}
+                      hitSlop={8}
+                      accessibilityLabel="Experience information"
+                      accessibilityState={{ expanded: infoOpen }}
+                    >
+                      <InfoIcon size={18} />
+                    </Pressable>
+                  ) : null}
+                </View>
                 {locationText ? (
                   <Pressable
                     onPress={handleLocationPress}
@@ -467,7 +506,10 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded }: Prop
                     hitSlop={4}
                     accessibilityLabel={`Experiences in ${locationText}`}
                   >
-                    <Text style={styles.locationText}>{locationText}</Text>
+                    <View style={styles.locationRow}>
+                      <Feather name="map-pin" size={10} color="rgba(255,255,255,0.9)" />
+                      <Text style={styles.locationText}>{locationText}</Text>
+                    </View>
                   </Pressable>
                 ) : null}
               </View>
@@ -617,7 +659,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 10,
     alignItems: 'center',
-    gap: 18,
+    gap: 12,
   },
   sideItem: {
     alignItems: 'center',
@@ -626,7 +668,7 @@ const styles = StyleSheet.create({
   },
   sideCount: {
     color: '#fff',
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: 'Inter_600SemiBold',
     textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowOffset: { width: 0, height: 1 },
@@ -636,17 +678,32 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
+  // Steve 10 Dec: place about 25-30% smaller and a little lighter.
+  placeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  placePress: {
+    flexShrink: 1,
+  },
   placeText: {
     color: '#fff',
-    fontSize: 17,
-    fontFamily: 'Inter_700Bold',
+    fontSize: 12.5,
+    fontFamily: 'Inter_600SemiBold',
     textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  // About 20% smaller than before, with a small pin.
   locationText: {
     color: 'rgba(255,255,255,0.9)',
-    fontSize: 13,
+    fontSize: 10.5,
     fontFamily: 'Inter_400Regular',
     textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowOffset: { width: 0, height: 1 },
@@ -708,8 +765,8 @@ const styles = StyleSheet.create({
   categoryPill: {
     backgroundColor: 'rgba(0,0,0,0.25)',
     borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 1.5,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.85)',
     flexShrink: 0,
@@ -717,7 +774,7 @@ const styles = StyleSheet.create({
   },
   categoryText: {
     color: '#fff',
-    fontSize: 9.5,
+    fontSize: 8.5,
     fontFamily: 'Inter_700Bold',
     letterSpacing: 0.4,
   },
