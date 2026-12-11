@@ -96,6 +96,12 @@ export function openFeed(
   filter: FeedFilter | null,
   /** Optional: the Experience to start with (e.g. a video tapped in Trending). */
   startId?: string,
+  /**
+   * 'viewer' when the link is tapped inside the viewer itself, so the
+   * phone's Back button returns to the previous selection; 'back' when Back
+   * restores one. Leave empty from other pages.
+   */
+  source?: 'viewer' | 'back',
 ) {
   router.navigate({
     pathname: '/',
@@ -104,6 +110,7 @@ export function openFeed(
       value: filter?.value ?? '',
       label: filter?.label ?? '',
       start: startId ?? '',
+      from: source ?? '',
       t: String(Date.now()),
     },
   } as any);

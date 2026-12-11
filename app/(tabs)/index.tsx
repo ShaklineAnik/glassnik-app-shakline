@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BackHandler,
   FlatList,
   Platform,
   Pressable,
@@ -12,6 +13,7 @@ import {
   ViewToken,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FeedVideoItem } from '@/components/FeedVideoItem';
@@ -26,6 +28,7 @@ import { useOverlays } from '@/context/OverlayContext';
 import { useAuth } from '@/context/AuthContext';
 import {
   FEED_CATEGORIES,
+  type FeedFilter,
   GLASSNIK_TURQUOISE,
   matchesFeedFilter,
   openFeed,
@@ -48,7 +51,7 @@ export default function FeedScreen() {
 
   // The same full-screen viewer shows the main feed or one selection:
   // a category, place, location or videographer (route params).
-  const params = useLocalSearchParams<{ filter?: string; value?: string; label?: string; start?: string; t?: string }>();
+  const params = useLocalSearchParams<{ filter?: string; value?: string; label?: string; start?: string; from?: string; t?: string }>();
   const filter = useMemo(
     () => readFeedFilter(params),
     [params.filter, params.value, params.label],
@@ -94,9 +97,24 @@ export default function FeedScreen() {
   // A new selection starts at its first Experience, or at the one that was
   // tapped (start param) once the list has it.
   const appliedRef = useRef<string | null>(null);
+  // Back inside the viewer: each selection opened from the viewer itself
+  // (place, location, category, clear) remembers the one before it, so the
+  // phone's Back button steps back through them. A selection opened from
+  // another page starts a fresh list, and Back then returns to that page.
+  const backStackRef = useRef<{ filter: FeedFilter | null; start: string }[]>([]);
+  const shownRef = useRef<{ filter: FeedFilter | null; start: string } | null>(null);
+  const stackedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const key = `${params.filter ?? ''}|${params.value ?? ''}|${params.start ?? ''}|${params.t ?? ''}`;
     if (appliedRef.current === key) return;
+    if (stackedKeyRef.current !== key) {
+      stackedKeyRef.current = key;
+      if (params.from === 'viewer') {
+        if (shownRef.current) backStackRef.current.push(shownRef.current);
+      } else if (params.from !== 'back') {
+        backStackRef.current = [];
+      }
+    }
     const start = typeof params.start === 'string' ? params.start : '';
     let target = 0;
     if (start) {
@@ -144,6 +162,30 @@ export default function FeedScreen() {
   useEffect(() => { if (overlaysHidden) setInfoOpen(false); }, [overlaysHidden]);
   const currentVideo = allVideos[currentIndex] ?? null;
   useEffect(() => { setInfoOpen(false); }, [currentVideo?.id]);
+
+  // What is on screen now, for the Back list above.
+  useEffect(() => {
+    shownRef.current = { filter, start: currentVideo?.id ?? '' };
+  }, [filter, currentVideo?.id]);
+
+  // Phone Back: return to the previous selection while there is one;
+  // otherwise the normal Back (previous page) runs.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        const prev = backStackRef.current.pop();
+        if (!prev) return false;
+        openFeed(router, prev.filter, prev.start || undefined, 'back');
+        return true;
+      });
+      return () => sub.remove();
+    }, [router])
+  );
+
+  // The x next to the selection returns to the main feed.
+  const clearFilter = useCallback(() => {
+    openFeed(router, null, undefined, 'viewer');
+  }, [router]);
 
   // Music on/off; the icon is in each video's right-hand column.
   const [musicOn, toggleMusic] = useMusicPreference();
@@ -234,7 +276,7 @@ export default function FeedScreen() {
                         type: 'videographer',
                         value: String(currentVideo.creatorId),
                         label: `@${currentVideo.creator.username}`,
-                      });
+                      }, undefined, 'viewer');
                     }
                   : null
               }
@@ -260,6 +302,14 @@ export default function FeedScreen() {
               style={styles.pillRow}
               contentContainerStyle={styles.pillRowContent}
             >
+              <Pressable
+                onPress={clearFilter}
+                style={[styles.pill, styles.clearPill]}
+                hitSlop={6}
+                accessibilityLabel="Clear selection"
+              >
+                <Feather name="x" size={13} color="#fff" />
+              </Pressable>
               {FEED_CATEGORIES.map((cat) => {
                 const selected = cat.toLowerCase() === filter.value.toLowerCase();
                 return (
@@ -271,7 +321,7 @@ export default function FeedScreen() {
                         setTimeout(() => pillScrollRef.current?.scrollTo({ x, animated: false }), 0);
                       }
                     }}
-                    onPress={() => openFeed(router, { type: 'category', value: cat, label: cat })}
+                    onPress={() => openFeed(router, { type: 'category', value: cat, label: cat }, undefined, 'viewer')}
                     style={[styles.pill, selected && styles.pillSelected]}
                     accessibilityState={{ selected }}
                   >
@@ -282,9 +332,15 @@ export default function FeedScreen() {
             </ScrollView>
           ) : (
             <View style={styles.singlePillRow}>
-              <View style={[styles.pill, styles.pillSelected]}>
+              <Pressable
+                onPress={clearFilter}
+                hitSlop={6}
+                style={[styles.pill, styles.pillSelected, styles.pillWithClear]}
+                accessibilityLabel={`Clear ${filter.label}`}
+              >
                 <Text style={[styles.pillText, styles.pillTextSelected]}>{filter.label}</Text>
-              </View>
+                <Feather name="x" size={12} color="#000" />
+              </Pressable>
             </View>
           )
         ) : null}
@@ -391,6 +447,17 @@ const styles = StyleSheet.create({
   singlePillRow: {
     width: '100%',
     flexDirection: 'row',
+  },
+  // Selected place / location / videographer pill with its x.
+  pillWithClear: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  // Round x before the category pills.
+  clearPill: {
+    paddingHorizontal: 6,
+    justifyContent: 'center',
   },
   // Slightly smaller pills (Steve 10 Dec).
   pill: {

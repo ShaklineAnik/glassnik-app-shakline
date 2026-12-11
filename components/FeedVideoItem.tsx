@@ -344,7 +344,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded, musicO
   function handleCategoryPress() {
     if (!video.category) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    openFeed(router, { type: 'category', value: video.category, label: video.category });
+    openFeed(router, { type: 'category', value: video.category, label: video.category }, undefined, 'viewer');
   }
 
   // Location tap → the same viewer showing only that location (city,
@@ -353,7 +353,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded, musicO
   function handleLocationPress() {
     if (!locationFilter) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    openFeed(router, locationFilter);
+    openFeed(router, locationFilter, undefined, 'viewer');
   }
 
   // The place / tour / transport line is the linked place's name, else the
@@ -366,7 +366,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded, musicO
     // Place tap → the same viewer showing every Experience at this place
     // (matched on the linked place name or the title), like category and
     // location (Steve 11 Dec).
-    openFeed(router, { type: 'place', value: placeName, label: placeName });
+    openFeed(router, { type: 'place', value: placeName, label: placeName }, undefined, 'viewer');
   }
 
   const ITEM_HEIGHT = height;
