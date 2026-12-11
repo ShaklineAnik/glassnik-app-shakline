@@ -87,8 +87,10 @@ export default function UserProfileScreen() {
 
   // A thumbnail opens the full-screen viewer with this videographer's
   // Experiences, starting at the one tapped. Back returns to where the
-  // viewer was before this page was opened.
+  // viewer was before this page was opened. This page sits above the tabs,
+  // so it is closed first; the viewer tab then opens like from Profile.
   function navigateToVideo(video: VideoItem) {
+    if (router.canDismiss()) router.dismissAll();
     openFeed(
       router,
       { type: 'videographer', value: String(userId), label: `@${profile?.username ?? 'user'}` },
