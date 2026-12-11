@@ -473,12 +473,14 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded, musicO
           <View style={[styles.bottomBox, { paddingBottom: 12 + insets.bottom + FLOATING_NAV_SPACE }]}>
             <View style={styles.metaRow}>
               <View style={styles.metaLeft}>
-                {/* Place name with the information icon to its right. */}
+                {/* Place name with the information icon to its right. No extra
+                    touch area below the name, and a taller one under the small
+                    location line, so each tap reaches the line it is on. */}
                 <View style={styles.placeRow}>
                   {placeName ? (
                     <Pressable
                       onPress={handlePlacePress}
-                      hitSlop={4}
+                      hitSlop={{ top: 6, left: 6, right: 4, bottom: 0 }}
                       style={styles.placePress}
                       accessibilityLabel={`Experiences at ${placeName}`}
                     >
@@ -500,7 +502,7 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded, musicO
                   <Pressable
                     onPress={handleLocationPress}
                     disabled={!locationFilter}
-                    hitSlop={4}
+                    hitSlop={{ top: 0, left: 6, right: 12, bottom: 8 }}
                     accessibilityLabel={`Experiences in ${locationText}`}
                   >
                     <View style={styles.locationRow}>
@@ -673,7 +675,7 @@ const styles = StyleSheet.create({
   },
   metaLeft: {
     flex: 1,
-    gap: 2,
+    gap: 0,
   },
   // Steve 10 Dec: place about 25-30% smaller and a little lighter.
   placeRow: {
@@ -692,10 +694,15 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
+  // A little space between the place name and the location line, and
+  // padding below it, so each line is easy to tap on its own (Kazi 11 Dec).
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
+    marginTop: 4,
+    paddingTop: 3,
+    paddingBottom: 6,
   },
   // About 20% smaller than before, with a small pin.
   locationText: {
