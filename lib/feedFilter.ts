@@ -61,13 +61,22 @@ export function readFeedFilter(params: Record<string, unknown>): FeedFilter | nu
   return { type, value, label };
 }
 
+/**
+ * The place / tour / transport name a viewer sees: the linked place's name,
+ * else the title the videographer entered on upload. Place links match on
+ * this, so a place written only as a title still opens its Experiences.
+ */
+export function placeNameOf(video: SampleVideo): string | null {
+  return (video.place || video.description || '').trim() || null;
+}
+
 export function matchesFeedFilter(video: SampleVideo, filter: FeedFilter): boolean {
   const want = normalize(filter.value);
   switch (filter.type) {
     case 'category':
       return normalize(video.category) === want;
     case 'place':
-      return normalize(video.place) === want;
+      return normalize(placeNameOf(video)) === want;
     case 'location':
       return normalize(video.city) === want || normalize(video.country) === want;
     case 'videographer':

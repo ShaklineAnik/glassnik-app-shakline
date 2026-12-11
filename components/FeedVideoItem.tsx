@@ -28,7 +28,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMute } from '@/context/MuteContext';
 import { reportPaused } from '@/lib/music/pauseStore';
 import { trackEngagement, useExperienceTracking } from '@/lib/analytics';
-import { locationFilterFor, openFeed } from '@/lib/feedFilter';
+import { locationFilterFor, openFeed, placeNameOf } from '@/lib/feedFilter';
 import { FLOATING_NAV_SPACE } from '@/components/FloatingNav';
 import { useOverlays } from '@/context/OverlayContext';
 import { MusicIcon } from '@/components/MusicController';
@@ -358,18 +358,15 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded, musicO
 
   // The place / tour / transport line is the linked place's name, else the
   // title the videographer entered on upload.
-  const placeName = (video.place || video.description || '').trim() || null;
+  const placeName = placeNameOf(video);
   const locationText = [video.city, video.country].filter(Boolean).join(', ') || null;
   function handlePlacePress() {
     if (!placeName) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    // A linked place is matched by its name; without one, the location
-    // feed is the closest match.
-    if (video.place) {
-      openFeed(router, { type: 'place', value: video.place, label: video.place });
-    } else if (locationFilter) {
-      openFeed(router, locationFilter);
-    }
+    // Place tap → the same viewer showing every Experience at this place
+    // (matched on the linked place name or the title), like category and
+    // location (Steve 11 Dec).
+    openFeed(router, { type: 'place', value: placeName, label: placeName });
   }
 
   const ITEM_HEIGHT = height;
