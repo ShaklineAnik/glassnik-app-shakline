@@ -271,12 +271,13 @@ export default function FeedScreen() {
                 currentVideo.creatorId != null
                   ? () => {
                       setInfoOpen(false);
-                      // Other Experiences by this videographer, in the same viewer.
-                      openFeed(router, {
-                        type: 'videographer',
-                        value: String(currentVideo.creatorId),
-                        label: `@${currentVideo.creator.username}`,
-                      }, undefined, 'viewer');
+                      // Steve 11 Dec: the videographer's profile page with a
+                      // grid of their Experiences (own videos: own Profile).
+                      if (user?.id != null && String(user.id) === String(currentVideo.creatorId)) {
+                        router.navigate('/(tabs)/profile' as any);
+                      } else {
+                        router.push(`/user/${currentVideo.creatorId}` as any);
+                      }
                     }
                   : null
               }
