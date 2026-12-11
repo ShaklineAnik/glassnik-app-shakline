@@ -68,6 +68,14 @@ export default function UploadScreen() {
   const { data: backendCategories } = useBackendCategories();
   const router = useRouter();
 
+  // The floating bar is hidden on this page, so a back arrow returns to
+  // where Upload was opened from (Profile). The blur guard below still asks
+  // first while an upload is running.
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.navigate('/profile' as any);
+  };
+
   const [pickedUri, setPickedUri] = useState<string | null>(null);
   const [pickedName, setPickedName] = useState<string>('');
   const [pickedSize, setPickedSize] = useState<number>(0);
@@ -513,7 +521,10 @@ export default function UploadScreen() {
   if (!hasCreatorCap) {
     return (
       <View style={[styles.root, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
+        <View style={[styles.header, styles.headerRow, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
+          <Pressable onPress={goBack} hitSlop={10} accessibilityLabel="Back">
+            <Feather name="arrow-left" size={22} color={colors.foreground} />
+          </Pressable>
           <Text style={[styles.headerTitle, { color: colors.foreground }]}>Upload</Text>
         </View>
         <View style={styles.centered}>
@@ -534,12 +545,15 @@ export default function UploadScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
+      <View style={[styles.header, styles.headerRow, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
+        <Pressable onPress={goBack} hitSlop={10} accessibilityLabel="Back">
+          <Feather name="arrow-left" size={22} color={colors.foreground} />
+        </Pressable>
         <Text style={[styles.headerTitle, { color: colors.foreground }]}>Upload</Text>
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -647,9 +661,21 @@ export default function UploadScreen() {
               <View style={[styles.pickedCheckCircle, { backgroundColor: colors.primary }]}>
                 <Feather name="check" size={14} color="#fff" />
               </View>
-              <Text style={[styles.pickedCardText, { color: colors.foreground }]} numberOfLines={1}>
-                Video selected — {pickedName}
-              </Text>
+              {/* Two short lines, so "Change video" never cuts the text. */}
+              <View style={styles.pickedCardTextWrap}>
+                <Text style={[styles.pickedCardText, { color: colors.foreground }]} numberOfLines={1}>
+                  Video selected
+                </Text>
+                {pickedName ? (
+                  <Text
+                    style={[styles.pickedFileName, { color: colors.mutedForeground }]}
+                    numberOfLines={1}
+                    ellipsizeMode="middle"
+                  >
+                    {pickedName}
+                  </Text>
+                ) : null}
+              </View>
             </View>
             {!isUploading && !aiBusy && (
               <Pressable onPress={pickVideo} hitSlop={8}>
@@ -942,6 +968,7 @@ export default function UploadScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   headerTitle: { fontSize: 22, fontFamily: 'Inter_700Bold', letterSpacing: -0.3 },
   scroll: { padding: 20, gap: 16 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 },
@@ -980,7 +1007,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  pickedCardText: { flex: 1, fontSize: 14, fontFamily: 'Inter_500Medium' },
+  pickedCardTextWrap: { flex: 1, minWidth: 0 },
+  pickedCardText: { fontSize: 14, fontFamily: 'Inter_500Medium' },
+  pickedFileName: { fontSize: 12, fontFamily: 'Inter_400Regular', marginTop: 2 },
   changeVideoLink: { fontSize: 13, fontFamily: 'Inter_600SemiBold' },
   fields: { gap: 12 },
   sectionHeadingBlock: { gap: 4, marginBottom: 4 },

@@ -99,7 +99,11 @@ export function FloatingNav({ hidden = false }: { hidden?: boolean }) {
   // always shown on the other pages.
   const { overlaysHidden } = useOverlays();
 
-  if (hidden || (overlaysHidden && current === 'home')) return null;
+  // Not on the Upload form (it has its own back arrow), so the bar never
+  // covers the form fields.
+  const onUpload = pathname.split('/').filter(Boolean)[0] === 'upload';
+
+  if (hidden || onUpload || (overlaysHidden && current === 'home')) return null;
 
   function go(key: NavKey, route: string) {
     const navigate = () => {
