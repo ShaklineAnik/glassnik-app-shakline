@@ -108,7 +108,7 @@ export default function ProfileScreen() {
 
   const { data: rawVideos, isLoading: videosLoading } = useQuery({
     queryKey: ['user-videos', user?.id],
-    queryFn: () => videoApi.getUserVideos(user!.id),
+    queryFn: () => videoApi.getAllUserVideos(user!.id),
     enabled: !!user,
     retry: 1,
     refetchInterval: (query) => {

@@ -82,12 +82,42 @@ export const authApi = {
   },
 };
 
+/**
+ * Loads every page of a paged list (Steve 12 Dec: only the first 50
+ * Experiences were shown). Stops at a short page, an empty page or
+ * maxPages; the same Experience is kept once if pages shift while loading.
+ */
+async function fetchAllPages(
+  load: (page: number) => Promise<any>,
+  pageSize: number,
+  maxPages = 40,
+): Promise<any[]> {
+  const all: any[] = [];
+  const seen = new Set<string>();
+  for (let page = 1; page <= maxPages; page++) {
+    const res = await load(page);
+    const items: any[] = Array.isArray(res) ? res : (res?.data ?? res?.videos ?? []);
+    for (const item of items) {
+      const key = String(item?.id ?? '');
+      if (key && seen.has(key)) continue;
+      if (key) seen.add(key);
+      all.push(item);
+    }
+    if (items.length < pageSize) break;
+  }
+  return all;
+}
+
 // ─── Mobile feed & upload ──────────────────────────────────────────────────────
 export const mobileApi = {
   getCommunityStats: () =>
     request<{ experiences: number; videographers: number; countries: number; totalViews: number | null }>('/mobile/community-stats'),
   getFeed: (page = 1, limit = 20) =>
     request<any[]>(`/mobile/feed?page=${page}&limit=${limit}`),
+
+  /** The whole feed, page by page (50 per page). */
+  getFeedAll: () =>
+    fetchAllPages((page) => request<any[]>(`/mobile/feed?page=${page}&limit=50`), 50),
 
   /** Active categories with their IDs (upload and edit send categoryIds). */
   getCategories: () =>
@@ -207,6 +237,10 @@ export const videoApi = {
   /** Returns videos for a user. Owner sees all statuses; others see published only. */
   getUserVideos: (userId: number, page = 1, limit = 50) =>
     request<any>(`/users/${userId}/videos?page=${page}&limit=${limit}`),
+
+  /** All of a user's videos, page by page (100 per page, the server's maximum). */
+  getAllUserVideos: (userId: number): Promise<any> =>
+    fetchAllPages((page) => request<any>(`/users/${userId}/videos?page=${page}&limit=100`), 100),
 
   deleteVideo: (id: number) =>
     request<{ success: boolean }>(`/videos/${id}`, { method: 'DELETE' }),

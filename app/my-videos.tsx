@@ -176,7 +176,7 @@ export default function MyVideosScreen() {
 
   const { data: rawData, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['my-videos', user?.id],
-    queryFn: () => videoApi.getUserVideos(user!.id),
+    queryFn: () => videoApi.getAllUserVideos(user!.id),
     enabled: !!user,
     retry: 1,
   });

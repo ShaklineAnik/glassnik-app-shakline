@@ -53,14 +53,23 @@ export function apiVideoToSample(v: VideoAsset): SampleVideo {
  * the viewer and the Trending / Nearby / Global pages.
  */
 export function useFeedVideos() {
+  // The first 50 show at once; the whole feed (every page) follows and
+  // replaces them. Newest first in both, so the first 50 stay in place.
   const query = useQuery<VideoAsset[]>({
     queryKey: ['feed', 50],
     queryFn: () => mobileApi.getFeed(1, 50),
     retry: false,
   });
+  const allQuery = useQuery<VideoAsset[]>({
+    queryKey: ['feed', 'all'],
+    queryFn: () => mobileApi.getFeedAll(),
+    enabled: query.data !== undefined,
+    retry: 1,
+  });
+  const data = allQuery.data ?? query.data;
   const videos: SampleVideo[] = useMemo(() => [
-    ...(query.data ?? []).filter((v) => !!v.publicUrl).map(apiVideoToSample),
+    ...(data ?? []).filter((v) => !!v.publicUrl).map(apiVideoToSample),
     ...(__DEV__ ? SAMPLE_VIDEOS : []),
-  ], [query.data]);
-  return { videos, loaded: query.data !== undefined, isLoading: query.isLoading };
+  ], [data]);
+  return { videos, loaded: data !== undefined, isLoading: query.isLoading };
 }

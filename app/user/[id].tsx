@@ -17,7 +17,7 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { userApi, videoApi } from '@/lib/api';
 import type { VideoItem } from '@/types';
-import { openFeed } from '@/lib/feedFilter';
+import { openFeedFromStack } from '@/lib/feedFilter';
 
 function formatCount(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -68,7 +68,7 @@ export default function UserProfileScreen() {
 
   const { data: rawVideos, isLoading: videosLoading } = useQuery({
     queryKey: ['user-videos-public', userId],
-    queryFn: () => videoApi.getUserVideos(userId),
+    queryFn: () => videoApi.getAllUserVideos(userId),
     enabled: !isNaN(userId),
     retry: 1,
   });
@@ -90,8 +90,7 @@ export default function UserProfileScreen() {
   // viewer was before this page was opened. This page sits above the tabs,
   // so it is closed first; the viewer tab then opens like from Profile.
   function navigateToVideo(video: VideoItem) {
-    if (router.canDismiss()) router.dismissAll();
-    openFeed(
+    openFeedFromStack(
       router,
       { type: 'videographer', value: String(userId), label: `@${profile?.username ?? 'user'}` },
       String(video.id),
