@@ -54,6 +54,15 @@ export interface AiJob {
   error_history?: { message: string }[];
 }
 
+/** One source clip of a multi-clip Experience. */
+export interface AiClip {
+  uri: string;
+  name: string;
+}
+
+/** The AI service joins at most 10 clips into one edit. */
+export const AI_MAX_CLIPS = 10;
+
 export function isAiEditEnabled(): boolean {
   return AI_EDIT_URL.length > 0;
 }
@@ -143,6 +152,25 @@ export const aiEditApi = {
       throw new Error(readError(body, result.status));
     }
     return body as AiJob;
+  },
+
+  /**
+   * Several clips joined into one edited Experience (Steve 12 Dec). Each clip
+   * is sent as a repeated `files` part, in the order given; the service keeps
+   * that order. One clip still goes through createJob.
+   */
+  async createMultiClipJob(clips: AiClip[]): Promise<AiJob> {
+    if (clips.length === 1) return aiEditApi.createJob(clips[0].uri, clips[0].name);
+    const form = new FormData();
+    for (const clip of clips) {
+      if (Platform.OS === 'web') {
+        const blob = await (await fetch(clip.uri)).blob();
+        form.append('files', blob, clip.name);
+      } else {
+        form.append('files', { uri: clip.uri, name: clip.name, type: mimeFor(clip.name) } as any);
+      }
+    }
+    return call<AiJob>('/api/v1/jobs', { method: 'POST', body: form });
   },
 
   getJob(jobId: string): Promise<AiJob> {

@@ -1,9 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import * as ImagePicker from 'expo-image-picker';
+import * as LegacyFS from 'expo-file-system/legacy';
 import { useColors } from '@/hooks/useColors';
-import { AI_TERMINAL_STATUSES, AiJob, aiEditApi, isAiEditEnabled } from '@/lib/aiEditApi';
+import { appAlert } from '@/lib/appAlert';
+import {
+  AI_MAX_CLIPS,
+  AI_TERMINAL_STATUSES,
+  AiClip,
+  AiJob,
+  aiEditApi,
+  isAiEditEnabled,
+} from '@/lib/aiEditApi';
 
 type Stage = 'idle' | 'sending' | 'working' | 'result' | 'error';
 
@@ -87,6 +97,10 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startedRef = useRef(0);
   const aliveRef = useRef(true);
+  // The clips of this Experience, in the order they are joined. The video
+  // picked on the Upload page comes first; more can be added and reordered.
+  const [clips, setClips] = useState<AiClip[]>([{ uri: fileUri, name: fileName }]);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -99,7 +113,63 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
   // A different clip resets the panel.
   useEffect(() => {
     reset();
+    setClips([{ uri: fileUri, name: fileName }]);
   }, [fileUri]);
+
+  // Adds clips from the gallery after the ones already chosen, in the order
+  // they were picked. Each is copied to a stable cache file, as on Upload.
+  async function addClips() {
+    const room = AI_MAX_CLIPS - clips.length;
+    if (room <= 0) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      appAlert('Permission required', 'Please allow access to your photo library.');
+      return;
+    }
+    setAdding(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['videos'],
+        allowsMultipleSelection: true,
+        selectionLimit: room,
+        quality: 0.7,
+      });
+      if (result.canceled) return;
+      const added: AiClip[] = [];
+      for (const [i, asset] of result.assets.slice(0, room).entries()) {
+        const name = asset.fileName ?? `clip_${Date.now()}_${i}.mp4`;
+        let uri = asset.uri;
+        if (Platform.OS !== 'web') {
+          const ext = (name.split('.').pop() ?? 'mp4').toLowerCase();
+          const dest = `${LegacyFS.cacheDirectory ?? ''}ai_clip_${Date.now()}_${i}.${ext}`;
+          try {
+            await LegacyFS.copyAsync({ from: asset.uri, to: dest });
+            uri = dest;
+          } catch {
+            // Use the picker URI if the copy fails.
+          }
+        }
+        added.push({ uri, name });
+      }
+      if (aliveRef.current) setClips((prev) => [...prev, ...added].slice(0, AI_MAX_CLIPS));
+    } finally {
+      if (aliveRef.current) setAdding(false);
+    }
+  }
+
+  function moveClip(index: number, by: -1 | 1) {
+    setClips((prev) => {
+      const to = index + by;
+      if (to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[to]] = [next[to], next[index]];
+      return next;
+    });
+  }
+
+  function removeClip(index: number) {
+    setClips((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
+  }
 
   useEffect(() => {
     // Hide the main Upload button until the creator picks edited or original.
@@ -150,7 +220,7 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
     setJob(null);
     setStage('sending');
     try {
-      const created = await aiEditApi.createJob(fileUri, fileName);
+      const created = await aiEditApi.createMultiClipJob(clips);
       if (!aliveRef.current) return;
       setJob(created);
       startedRef.current = Date.now();
@@ -250,17 +320,77 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
   const card = [styles.card, { backgroundColor: colors.card, borderColor: colors.border }];
 
   if (stage === 'idle') {
+    const many = clips.length > 1;
     return (
       <View style={card}>
+        {/* Clips in the order they are joined, with arrows to reorder. */}
+        <Text style={[styles.title, { color: colors.foreground }]}>
+          {many ? `${clips.length} clips, joined in this order` : 'Clip'}
+        </Text>
+        {clips.map((clip, i) => (
+          <View key={`${clip.uri}-${i}`} style={[styles.clipRow, { borderColor: colors.border }]}>
+            <Text style={[styles.clipNum, { color: colors.primary }]}>{i + 1}</Text>
+            <Text
+              style={[styles.body, styles.flex, { color: colors.foreground }]}
+              numberOfLines={1}
+              ellipsizeMode="middle"
+            >
+              {clip.name}
+            </Text>
+            {many ? (
+              <>
+                <Pressable
+                  onPress={() => moveClip(i, -1)}
+                  disabled={i === 0}
+                  hitSlop={6}
+                  style={{ opacity: i === 0 ? 0.3 : 1 }}
+                  accessibilityLabel={`Move clip ${i + 1} up`}
+                >
+                  <Feather name="arrow-up" size={18} color={colors.foreground} />
+                </Pressable>
+                <Pressable
+                  onPress={() => moveClip(i, 1)}
+                  disabled={i === clips.length - 1}
+                  hitSlop={6}
+                  style={{ opacity: i === clips.length - 1 ? 0.3 : 1 }}
+                  accessibilityLabel={`Move clip ${i + 1} down`}
+                >
+                  <Feather name="arrow-down" size={18} color={colors.foreground} />
+                </Pressable>
+                <Pressable onPress={() => removeClip(i)} hitSlop={6} accessibilityLabel={`Remove clip ${i + 1}`}>
+                  <Feather name="x" size={18} color={colors.mutedForeground} />
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+        ))}
+        {clips.length < AI_MAX_CLIPS ? (
+          <Pressable
+            onPress={addClips}
+            disabled={adding}
+            style={({ pressed }) => [styles.addBtn, { opacity: adding ? 0.5 : pressed ? 0.8 : 1 }]}
+          >
+            <Feather name="plus" size={15} color={colors.primary} />
+            <Text style={[styles.btnText, { color: colors.primary }]}>
+              {adding ? 'Adding clips...' : 'Add more clips'}
+            </Text>
+          </Pressable>
+        ) : null}
+
         <Pressable
           onPress={start}
+          disabled={adding}
           style={({ pressed }) => [styles.mainBtn, { borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
         >
           <Feather name="zap" size={16} color={colors.primary} />
-          <Text style={[styles.mainBtnText, { color: colors.primary }]}>Edit with AI</Text>
+          <Text style={[styles.mainBtnText, { color: colors.primary }]}>
+            {many ? `Edit ${clips.length} clips with AI` : 'Edit with AI'}
+          </Text>
         </Pressable>
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-          Optional. AI trims your clip and blurs faces and number plates. You review the result before uploading.
+          {many
+            ? `Optional. AI joins your clips into one Experience, trims them and blurs faces and number plates. Use the arrows to change the order (up to ${AI_MAX_CLIPS} clips). You review the result before uploading.`
+            : 'Optional. AI trims your clip and blurs faces and number plates. Add more clips to join them into one Experience. You review the result before uploading.'}
         </Text>
       </View>
     );
@@ -269,7 +399,9 @@ export default function AiEditPanel({ fileUri, fileName, onUseEdited, onBusyChan
   if (stage === 'sending' || stage === 'working') {
     const label =
       stage === 'sending'
-        ? 'Sending video to the AI editor...'
+        ? clips.length > 1
+          ? `Sending ${clips.length} clips to the AI editor...`
+          : 'Sending video to the AI editor...'
         : STATUS_LABELS[job?.status ?? ''] ?? 'Working...';
     return (
       <View style={card}>
@@ -409,4 +541,15 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
   btn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8, borderWidth: 1 },
   btnText: { fontSize: 13, fontFamily: 'Inter_600SemiBold' },
+  clipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  clipNum: { width: 18, fontSize: 14, fontFamily: 'Inter_700Bold' },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4 },
 });
