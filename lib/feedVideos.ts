@@ -55,10 +55,12 @@ export function apiVideoToSample(v: VideoAsset): SampleVideo {
 export function useFeedVideos() {
   // The first 50 show at once; the whole feed (every page) follows and
   // replaces them. Newest first in both, so the first 50 stay in place.
+  // Tried up to 4 times: the server can be slow to wake up, and one failed
+  // request used to leave the viewer black until the app was restarted.
   const query = useQuery<VideoAsset[]>({
     queryKey: ['feed', 50],
     queryFn: () => mobileApi.getFeed(1, 50),
-    retry: false,
+    retry: 3,
   });
   const allQuery = useQuery<VideoAsset[]>({
     queryKey: ['feed', 'all'],
@@ -71,5 +73,12 @@ export function useFeedVideos() {
     ...(data ?? []).filter((v) => !!v.publicUrl).map(apiVideoToSample),
     ...(__DEV__ ? SAMPLE_VIDEOS : []),
   ], [data]);
-  return { videos, loaded: data !== undefined, isLoading: query.isLoading };
+  return {
+    videos,
+    loaded: data !== undefined,
+    isLoading: query.isLoading,
+    // No Experiences could be loaded after every try.
+    failed: data === undefined && query.isError,
+    retry: () => { query.refetch(); },
+  };
 }

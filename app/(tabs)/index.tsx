@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   BackHandler,
   FlatList,
   Platform,
@@ -89,7 +90,12 @@ export default function FeedScreen() {
 
   // One list for the main feed and every filter (shared with Trending,
   // Nearby and Global), so a filtered feed holds every matching Experience.
-  const { videos: feedVideos, loaded: feedLoaded } = useFeedVideos();
+  const {
+    videos: feedVideos,
+    loaded: feedLoaded,
+    failed: feedFailed,
+    retry: retryFeed,
+  } = useFeedVideos();
 
   const allVideos: SampleVideo[] = useMemo(
     () => (filter ? feedVideos.filter((v) => matchesFeedFilter(v, filter)) : feedVideos),
@@ -381,6 +387,29 @@ export default function FeedScreen() {
         </View>
       ) : null}
 
+      {/* Main feed still loading, or it could not be loaded: a spinner or a
+          message with Try again, instead of a black screen. */}
+      {!filter && allVideos.length === 0 ? (
+        <View style={styles.emptyWrap}>
+          {feedFailed ? (
+            <>
+              <Text style={styles.emptyText}>Couldn't load Experiences.</Text>
+              <Pressable
+                onPress={retryFeed}
+                style={({ pressed }) => [styles.retryButton, { opacity: pressed ? 0.7 : 1 }]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.retryText}>Try again</Text>
+              </Pressable>
+            </>
+          ) : feedLoaded ? (
+            <Text style={styles.emptyText}>No Experiences yet.</Text>
+          ) : (
+            <ActivityIndicator color="rgba(255,255,255,0.7)" />
+          )}
+        </View>
+      ) : null}
+
       <MusicController video={allVideos[currentIndex] ?? null} enabled={musicOn} />
 
       {/* ── First-time-viewer explainer popup ── */}
@@ -530,6 +559,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Inter_500Medium',
     textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.6)',
+  },
+  retryText: {
+    color: '#fff',
+    fontSize: 14,
+    fontFamily: 'Inter_600SemiBold',
   },
   topRight: {
     flexGrow: 1,
