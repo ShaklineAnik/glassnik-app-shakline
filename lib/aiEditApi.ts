@@ -127,6 +127,24 @@ async function fetchEditedBlob(jobId: string): Promise<Blob> {
   if (!res.ok) throw new Error(`Could not load the edited video (HTTP ${res.status})`);
   return res.blob();
 }
+// POST with XMLHttpRequest (native multi-file upload). Resolves with the
+// status and raw body, like LegacyFS.uploadAsync, so errors read the same.
+function xhrPost(
+  url: string,
+  form: FormData,
+  headers: Record<string, string>,
+): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+    xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText ?? '' });
+    xhr.onerror = () => reject(new Error('Could not reach the AI editor.'));
+    xhr.ontimeout = () => reject(new Error('The AI editor took too long to answer.'));
+    xhr.send(form);
+  });
+}
+
 export const aiEditApi = {
   editedUrl,
   authHeaders,
@@ -161,16 +179,28 @@ export const aiEditApi = {
    */
   async createMultiClipJob(clips: AiClip[]): Promise<AiJob> {
     if (clips.length === 1) return aiEditApi.createJob(clips[0].uri, clips[0].name);
-    const form = new FormData();
-    for (const clip of clips) {
-      if (Platform.OS === 'web') {
+    if (Platform.OS === 'web') {
+      const form = new FormData();
+      for (const clip of clips) {
         const blob = await (await fetch(clip.uri)).blob();
         form.append('files', blob, clip.name);
-      } else {
+      }
+      return call<AiJob>('/api/v1/jobs', { method: 'POST', body: form });
+    }
+    // Native: the app's fetch cannot send file parts ({ uri, name, type }),
+    // so the clips go through XMLHttpRequest, which streams them from disk.
+    const result = await withAuthRetry(async (auth) => {
+      const form = new FormData();
+      for (const clip of clips) {
         form.append('files', { uri: clip.uri, name: clip.name, type: mimeFor(clip.name) } as any);
       }
+      return xhrPost(`${AI_EDIT_URL}/api/v1/jobs`, form, auth);
+    });
+    const body = parse(result.body);
+    if (result.status < 200 || result.status >= 300) {
+      throw new Error(readError(body, result.status));
     }
-    return call<AiJob>('/api/v1/jobs', { method: 'POST', body: form });
+    return body as AiJob;
   },
 
   getJob(jobId: string): Promise<AiJob> {
