@@ -116,6 +116,46 @@ export function openFeed(
   } as any);
 }
 
+// A selection asked for from a page that sits above the tabs (e.g. another
+// videographer's profile). That page is closed first; the viewer then opens
+// the selection as soon as it is shown again.
+type PendingFeed = { filter: FeedFilter | null; startId?: string; source?: 'viewer' | 'back' };
+let pendingFeed: PendingFeed | null = null;
+
+/** The waiting selection, once; null when there is none. */
+export function takePendingFeed(): PendingFeed | null {
+  const p = pendingFeed;
+  pendingFeed = null;
+  return p;
+}
+
+/**
+ * openFeed for pages outside the tabs: closes those pages, then the viewer
+ * opens the selection (see takePendingFeed). If the viewer is not shown
+ * after a short wait, the selection is opened directly.
+ */
+export function openFeedFromStack(
+  router: {
+    navigate: (href: any) => void;
+    canDismiss: () => boolean;
+    dismissAll: () => void;
+  },
+  filter: FeedFilter | null,
+  startId?: string,
+  source?: 'viewer' | 'back',
+) {
+  if (!router.canDismiss()) {
+    openFeed(router, filter, startId, source);
+    return;
+  }
+  pendingFeed = { filter, startId, source };
+  router.dismissAll();
+  setTimeout(() => {
+    const p = takePendingFeed();
+    if (p) openFeed(router, p.filter, p.startId, p.source);
+  }, 500);
+}
+
 /** The location filter for a video: its city, else its country. */
 export function locationFilterFor(video: SampleVideo): FeedFilter | null {
   const value = video.city || video.country || null;
