@@ -26,6 +26,7 @@ import { InfoMenu } from '@/components/InfoMenu';
 import { FLOATING_NAV_SPACE } from '@/components/FloatingNav';
 import { useOverlays } from '@/context/OverlayContext';
 import { useAuth } from '@/context/AuthContext';
+import { videoApi } from '@/lib/api';
 import {
   FEED_CATEGORIES,
   type FeedFilter,
@@ -33,6 +34,7 @@ import {
   matchesFeedFilter,
   openFeed,
   readFeedFilter,
+  takePendingFeed,
 } from '@/lib/feedFilter';
 
 
@@ -161,6 +163,19 @@ export default function FeedScreen() {
   const [infoOpen, setInfoOpen] = useState(false);
   useEffect(() => { if (overlaysHidden) setInfoOpen(false); }, [overlaysHidden]);
   const currentVideo = allVideos[currentIndex] ?? null;
+
+  // A view is counted once per Experience per app session, after it has
+  // been on screen for 3 seconds (Steve 12 Dec: views were always 0).
+  const viewedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const id = currentVideo?.id;
+    if (!id || !feedFocused || viewedRef.current.has(id) || !/^\d+$/.test(id)) return;
+    const timer = setTimeout(() => {
+      viewedRef.current.add(id);
+      videoApi.recordView(id).catch(() => {});
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [currentVideo?.id, feedFocused]);
   useEffect(() => { setInfoOpen(false); }, [currentVideo?.id]);
 
   // What is on screen now, for the Back list above.
@@ -179,6 +194,15 @@ export default function FeedScreen() {
         return true;
       });
       return () => sub.remove();
+    }, [router])
+  );
+
+  // A selection asked for on a page above the tabs (another videographer's
+  // profile) opens once the viewer is shown again.
+  useFocusEffect(
+    useCallback(() => {
+      const p = takePendingFeed();
+      if (p) openFeed(router, p.filter, p.startId, p.source);
     }, [router])
   );
 
@@ -296,6 +320,16 @@ export default function FeedScreen() {
             selected place / location / videographer. */}
         {filter ? (
           filter.type === 'category' ? (
+            <View style={styles.categoryBar}>
+            {/* The x stays fixed at the left; the category pills scroll. */}
+            <Pressable
+              onPress={clearFilter}
+              style={[styles.pill, styles.clearPill]}
+              hitSlop={6}
+              accessibilityLabel="Clear selection"
+            >
+              <Feather name="x" size={13} color="#fff" />
+            </Pressable>
             <ScrollView
               ref={pillScrollRef}
               horizontal
@@ -303,14 +337,6 @@ export default function FeedScreen() {
               style={styles.pillRow}
               contentContainerStyle={styles.pillRowContent}
             >
-              <Pressable
-                onPress={clearFilter}
-                style={[styles.pill, styles.clearPill]}
-                hitSlop={6}
-                accessibilityLabel="Clear selection"
-              >
-                <Feather name="x" size={13} color="#fff" />
-              </Pressable>
               {FEED_CATEGORIES.map((cat) => {
                 const selected = cat.toLowerCase() === filter.value.toLowerCase();
                 return (
@@ -331,6 +357,7 @@ export default function FeedScreen() {
                 );
               })}
             </ScrollView>
+            </View>
           ) : (
             <View style={styles.singlePillRow}>
               <Pressable
@@ -436,9 +463,16 @@ const styles = StyleSheet.create({
     left: 16,
     zIndex: 11,
   },
-  pillRow: {
+  // Category row: fixed x on the left, scrolling pills beside it.
+  categoryBar: {
     width: '100%',
-    flexGrow: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  pillRow: {
+    flex: 1,
+    flexGrow: 1,
   },
   pillRowContent: {
     flexDirection: 'row',

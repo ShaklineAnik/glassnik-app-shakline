@@ -108,6 +108,20 @@ async function fetchAllPages(
   return all;
 }
 
+/**
+ * Views of one Experience. The backend field is `views`; `viewCount` is
+ * kept as a fallback for older responses.
+ */
+export function viewsOf(video: any): number {
+  const n = Number(video?.views ?? video?.viewCount ?? 0);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Total views of a list of Experiences (shown as Total Views on profiles). */
+export function totalViewsOf(videos: any[]): number {
+  return videos.reduce((sum, v) => sum + viewsOf(v), 0);
+}
+
 // ─── Mobile feed & upload ──────────────────────────────────────────────────────
 export const mobileApi = {
   getCommunityStats: () =>
@@ -273,6 +287,13 @@ export const videoApi = {
     request<{ liked: boolean; likeCount: number }>(`/videos/${videoId}/like`, {
       method: 'DELETE',
     }),
+
+  /**
+   * Counts one view of an Experience (POST /videos/:id/view). Until the
+   * backend has this endpoint the call fails quietly and nothing changes.
+   */
+  recordView: (videoId: string | number) =>
+    request<{ views: number }>(`/videos/${videoId}/view`, { method: 'POST' }),
   /** Real backend: POST /moderation/reports { videoId, reason (code), details }. The label is kept in details. */
   reportVideo: (videoId: string | number, reason: string, details?: string) =>
     request<unknown>('/moderation/reports', {

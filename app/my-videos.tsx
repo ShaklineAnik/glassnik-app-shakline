@@ -21,7 +21,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/context/AuthContext';
-import { videoApi } from '@/lib/api';
+import { videoApi, viewsOf } from '@/lib/api';
 import { categoryIdFor, categoryNameFor, useBackendCategories } from '@/lib/categories';
 import type { VideoItem } from '@/types';
 
@@ -441,11 +441,11 @@ export default function MyVideosScreen() {
               <View style={styles.metaRow}>
                 <View style={styles.metaItem}>
                   <Feather name="eye" size={12} color="rgba(255,255,255,0.4)" />
-                  <Text style={styles.metaText}>{formatCount(item.viewCount)}</Text>
+                  <Text style={styles.metaText}>{formatCount(viewsOf(item))}</Text>
                 </View>
                 <View style={styles.metaItem}>
                   <Feather name="heart" size={12} color="rgba(255,255,255,0.4)" />
-                  <Text style={styles.metaText}>{formatCount(item.likeCount)}</Text>
+                  <Text style={styles.metaText}>{formatCount((item as any).likes ?? item.likeCount)}</Text>
                 </View>
                 <View style={styles.metaItem}>
                   <Feather name="message-circle" size={12} color="rgba(255,255,255,0.4)" />

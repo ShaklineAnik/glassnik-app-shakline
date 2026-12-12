@@ -15,7 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { userApi, videoApi } from '@/lib/api';
+import { totalViewsOf, userApi, videoApi, viewsOf } from '@/lib/api';
 import type { VideoItem } from '@/types';
 import { openFeedFromStack } from '@/lib/feedFilter';
 
@@ -147,7 +147,8 @@ export default function UserProfileScreen() {
 
   const displayName = profile.displayName ?? profile.username ?? 'User';
   const username = profile.username ?? 'user';
-  const totalViews = profile.likeCount != null ? formatCount(profile.likeCount) : '—';
+  // Total Views = the views of every Experience shown on this profile.
+  const totalViews = formatCount(totalViewsOf(videos));
 
   // Shown only when the backend sends them, as on the own Profile page.
   const bio: string | null = profile.bio ?? null;
@@ -276,11 +277,9 @@ export default function UserProfileScreen() {
                   <View style={styles.gridCellLikes}>
                     <Feather name="eye" size={10} color="#fff" />
                     <Text style={styles.gridCellLikeText}>
-                      {video.viewCount != null
-                        ? video.viewCount >= 1_000
-                          ? `${(video.viewCount / 1000).toFixed(0)}K`
-                          : String(video.viewCount)
-                        : '0'}
+                      {viewsOf(video) >= 1_000
+                        ? `${(viewsOf(video) / 1000).toFixed(0)}K`
+                        : String(viewsOf(video))}
                     </Text>
                   </View>
                 </Pressable>

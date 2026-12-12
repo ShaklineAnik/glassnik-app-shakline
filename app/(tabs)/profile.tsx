@@ -21,7 +21,7 @@ import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useAuth } from '@/context/AuthContext';
-import { userApi, videoApi } from '@/lib/api';
+import { totalViewsOf, userApi, videoApi, viewsOf } from '@/lib/api';
 import { hasCapability, isCapabilityUsable } from '@/lib/capabilities';
 import type { VideoItem } from '@/types';
 import { openFeed } from '@/lib/feedFilter';
@@ -184,6 +184,8 @@ const videos = allVideos.filter((v) => {
     following: profileStats?.followingCount != null ? formatCount(profileStats.followingCount) : '—',
     followers: profileStats?.followerCount  != null ? formatCount(profileStats.followerCount)  : '—',
     likes:     profileStats?.likeCount      != null ? formatCount(profileStats.likeCount)      : '—',
+    // Total Views = the views of every Experience shown on this profile.
+    views:     formatCount(totalViewsOf(videos)),
   };
 
   // These fields aren't declared on the `User` type, but /users/me is typed
@@ -345,7 +347,7 @@ const videos = allVideos.filter((v) => {
                 {/* Stats */}
                 <View style={styles.statsRow}>
                   <View style={styles.statItem}>
-                    <Text style={styles.statNum}>{stats.likes}</Text>
+                    <Text style={styles.statNum}>{stats.views}</Text>
                     <Text style={styles.statLabel}>Total Views</Text>
                   </View>
                 </View>
@@ -578,11 +580,9 @@ const videos = allVideos.filter((v) => {
                       <View style={styles.gridCellLikes}>
                         <Feather name="eye" size={10} color="#fff" />
                         <Text style={styles.gridCellLikeText}>
-                          {video.viewCount != null
-                            ? video.viewCount >= 1_000
-                              ? `${(video.viewCount / 1000).toFixed(0)}K`
-                              : String(video.viewCount)
-                            : '0'}
+                          {viewsOf(video) >= 1_000
+                            ? `${(viewsOf(video) / 1000).toFixed(0)}K`
+                            : String(viewsOf(video))}
                         </Text>
                       </View>
                     </Pressable>
