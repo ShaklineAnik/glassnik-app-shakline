@@ -22,7 +22,7 @@ import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/context/AuthContext';
 import { videoApi, viewsOf } from '@/lib/api';
-import { categoryIdFor, categoryNameFor, useBackendCategories } from '@/lib/categories';
+import { categoryIdFor, categoryNameFor, displayCategory, useBackendCategories } from '@/lib/categories';
 import type { VideoItem } from '@/types';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.glassnik.com';
@@ -34,7 +34,7 @@ const EDIT_CATEGORIES = [
   'Food & Markets',
   'Nature & Scenery',
   'Beaches & Coastlines',
-  'Architecture, Buildings and Landmarks',
+  'Landmarks',
   'Attractions',
   'Hidden Gems',
   'Peaceful Places',
@@ -171,7 +171,7 @@ export default function MyVideosScreen() {
     if (typeof first.name === 'string') return first.name;
     const name = categoryNameFor(backendCategories, first.categoryId ?? first.id);
     // Show it with the app's own spelling of the same category.
-    return EDIT_CATEGORIES.find((c) => categoryIdFor(backendCategories, c) === (first.categoryId ?? first.id)) ?? name;
+    return EDIT_CATEGORIES.find((c) => categoryIdFor(backendCategories, c) === (first.categoryId ?? first.id)) ?? displayCategory(name);
   }
 
   const { data: rawData, isLoading, isError, refetch, isFetching } = useQuery({

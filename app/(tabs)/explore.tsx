@@ -41,7 +41,7 @@ const CATEGORIES = [
   'Food & Markets',
   'Nature & Scenery',
   'Beaches & Coastlines',
-  'Architecture, Buildings and Landmarks',
+  'Landmarks',
   'Attractions',
   'Hidden Gems',
   'Peaceful Places',

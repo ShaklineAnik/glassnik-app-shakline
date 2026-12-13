@@ -39,7 +39,7 @@ const UPLOAD_CATEGORIES = [
   'Food & Markets',
   'Cafes',
   'Shopping',
-  'Architecture, Buildings and Landmarks',
+  'Landmarks',
   'Museums & Galleries',
   'Parks & Gardens',
   'Beaches & Coastlines',

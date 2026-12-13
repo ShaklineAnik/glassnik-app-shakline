@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SAMPLE_VIDEOS, type SampleVideo } from '@/constants/sampleVideos';
 import { mobileApi } from '@/lib/api';
+import { displayCategory } from '@/lib/categories';
 import type { VideoAsset } from '@/types';
 
 // The real backend sends `locationName` ("City, Country"), an optional `place` object
@@ -16,7 +17,8 @@ function backendMeta(v: VideoAsset) {
     place: placeObj?.name ?? (typeof v.place === 'string' ? v.place : null),
     city: placeObj?.city ?? v.city ?? parts[0] ?? null,
     country: placeObj?.country ?? v.country ?? (parts.length > 1 ? parts[parts.length - 1] : null),
-    category: v.category ?? raw.categories?.[0]?.name ?? null,
+    // Renamed categories show their new name (e.g. Landmarks).
+    category: displayCategory(v.category ?? raw.categories?.[0]?.name ?? null),
   };
 }
 
