@@ -33,11 +33,13 @@
         "backgroundColor": "#00B5B5"
       },
       "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
@@ -54,12 +56,18 @@
         "expo-image-picker",
         {
           "photosPermission": "Glassnik needs access to your photos to upload videos and thumbnails.",
-          "cameraPermission": "Glassnik uses your camera to record POV videos from your glasses.",
-          "microphonePermission": "Glassnik uses your microphone to capture audio with your POV recordings."
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       "expo-secure-store",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-asset"
     ],
     "experiments": {
