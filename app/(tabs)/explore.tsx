@@ -19,6 +19,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Feather } from '@expo/vector-icons';
 import { mobileApi } from '@/lib/api';
+import { categoryNameFromVideo } from '@/lib/categories';
 import { groupDestinations } from '@/lib/destinations';
 import { openFeed } from '@/lib/feedFilter';
 import { SAMPLE_VIDEOS, type SampleVideo } from '@/constants/sampleVideos';
@@ -72,7 +73,7 @@ function exploreMeta(v: VideoAsset) {
     place: placeObj?.name ?? (typeof v.place === 'string' ? v.place : undefined),
     city: placeObj?.city ?? v.city ?? parts[0] ?? undefined,
     country: placeObj?.country ?? v.country ?? (parts.length > 1 ? parts[parts.length - 1] : undefined),
-    category: v.category ?? raw.categories?.[0]?.name ?? undefined,
+    category: categoryNameFromVideo(v) ?? undefined,
   };
 }
 function apiVideoToSample(v: VideoAsset): SampleVideo {

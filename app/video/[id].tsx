@@ -3,11 +3,9 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   StatusBar,
   Text,
@@ -25,6 +23,7 @@ import { useColors } from '@/hooks/useColors';
 import { useAuth } from '@/context/AuthContext';
 import { videoApi } from '@/lib/api';
 import type { VideoAsset } from '@/types';
+import { shareExperience } from '@/lib/shareExperience';
 
 export default function VideoScreen() {
   const colors = useColors();
@@ -145,17 +144,13 @@ export default function VideoScreen() {
 
   async function handleShare() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const url = video?.publicUrl;
-    if (!url) {
-      appAlert('Not available', 'No Experience URL to share.');
-      return;
-    }
     try {
-      if (Platform.OS === 'web') {
-        await Linking.openURL(url);
-      } else {
-        await Share.share({ url, message: video.title ?? 'Check out this Glassnik Experience!' });
-      }
+      await shareExperience({
+        id: video?.id ?? id ?? '',
+        title: video?.title ?? video?.place,
+        description: video?.description,
+        creatorUsername: video?.owner?.username,
+      });
     } catch {
       // user cancelled share sheet — ignore
     }
