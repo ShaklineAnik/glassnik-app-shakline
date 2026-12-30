@@ -24,6 +24,7 @@ import { useAuth } from '@/context/AuthContext';
 import { videoApi } from '@/lib/api';
 import type { VideoAsset } from '@/types';
 import { shareExperience } from '@/lib/shareExperience';
+import { trackEngagement } from '@/lib/analytics';
 
 export default function VideoScreen() {
   const colors = useColors();
@@ -145,12 +146,13 @@ export default function VideoScreen() {
   async function handleShare() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
-      await shareExperience({
+      const result = await shareExperience({
         id: video?.id ?? id ?? '',
         title: video?.title ?? video?.place,
         description: video?.description,
         creatorUsername: video?.owner?.username,
       });
+      if (result.shared) trackEngagement(String(video?.id ?? id ?? ''), 'share');
     } catch {
       // user cancelled share sheet — ignore
     }
