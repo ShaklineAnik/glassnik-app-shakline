@@ -53,3 +53,14 @@ export function categoryNameFor(list: BackendCategory[] | undefined, id: number 
   if (!list || id == null) return null;
   return displayCategory(list.find((c) => c.id === id)?.name);
 }
+
+/** Category name from a feed/list API video (flat category, or categories[]). */
+export function categoryNameFromVideo(video: any): string | null {
+  const first = Array.isArray(video?.categories) ? video.categories[0] : null;
+  const name =
+    video?.category ??
+    (typeof first === 'string'
+      ? first
+      : first?.name ?? first?.category?.name ?? null);
+  return displayCategory(name);
+}

@@ -275,11 +275,13 @@ export default function UploadScreen() {
     fileUri: string;
     fileSize: number;
     title: string;
+    categoryId: number;
   }) {
     const {
       fileUri,
       fileSize,
       title: uploadTitle,
+      categoryId,
     } = opts;
 
     clearPollTimer();
@@ -292,13 +294,12 @@ export default function UploadScreen() {
       // The location goes in as locationName ("City, State, Country") and the
       // category as its backend ID (from GET /mobile/categories). Description
       // was removed from the MVP form, so it stays undefined.
-      const categoryId = categoryIdFor(backendCategories, category);
       const slot = await mobileApi.requestUpload(
         uploadTitle.trim(),
         fileSize,
         undefined,
         location.trim() || undefined,
-        categoryId != null ? [categoryId] : undefined,
+        [categoryId],
       );
 
       const uploadUrl = slot.uploadUrl;
@@ -465,6 +466,25 @@ export default function UploadScreen() {
       return;
     }
 
+    // Never upload without the backend category ID. If the cached category
+    // list is missing or stale, fetch it now and stop on a real mismatch
+    // instead of silently saving an Experience with no category.
+    let categoryId = categoryIdFor(backendCategories, category);
+    if (categoryId == null) {
+      try {
+        const freshCategories = await mobileApi.getCategories();
+        queryClient.setQueryData(['backend-categories'], freshCategories);
+        categoryId = categoryIdFor(freshCategories, category);
+      } catch {}
+    }
+    if (categoryId == null) {
+      appAlert(
+        'Category unavailable',
+        'Could not match the selected category with the server. Check your connection and try again.',
+      );
+      return;
+    }
+
     let fileSize = pickedSize;
     if (!fileSize && Platform.OS !== 'web') {
       const info = await LegacyFS.getInfoAsync(pickedUri);
@@ -475,7 +495,7 @@ export default function UploadScreen() {
       return;
     }
 
-    await runUpload({ fileUri: pickedUri, fileSize, title });
+    await runUpload({ fileUri: pickedUri, fileSize, title, categoryId });
   }
 
 

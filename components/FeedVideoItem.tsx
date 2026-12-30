@@ -5,7 +5,6 @@ import {
   Animated,
   Modal,
   Platform,
-  Share,
   Pressable,
   StyleSheet,
   Text,
@@ -33,6 +32,7 @@ import { FLOATING_NAV_SPACE } from '@/components/FloatingNav';
 import { useOverlays } from '@/context/OverlayContext';
 import { MusicIcon } from '@/components/MusicController';
 import { InfoIcon } from '@/components/InfoMenu';
+import { shareExperience } from '@/lib/shareExperience';
 
 interface Props {
   video: SampleVideo;
@@ -236,10 +236,13 @@ export function FeedVideoItem({ video, isActive, onCommentPress, onEnded, musicO
   async function handleShare() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     try {
-      const result = await Share.share({
-        message: `Check out this video by @${video.creator.username} on Glassnik${video.description ? ': ' + video.description : ''}`,
+      const result = await shareExperience({
+        id: video.id,
+        title: video.place,
+        description: video.description,
+        creatorUsername: video.creator.username,
       });
-      if (result.action === Share.sharedAction) trackEngagement(video.id, 'share');
+      if (result.shared) trackEngagement(video.id, 'share');
     } catch {}
   }
 
